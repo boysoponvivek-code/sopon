@@ -648,4 +648,65 @@
           const s = p[0].replace(/[^0-9]/g, ''), m = p.slice(1).join(',').replace(/^"|"$/g, '').trim();
           if (idx === 0 && !s) return; if (s.length >= 6 && m) { c[s] = m; n++; }
         });
-        localStorage.setItem(K_SKU, JSON.stringify(c)); updateSkuCount(); toast(`✅ นำเข้า SKU เพิ่ม ${n} รายการ`,
+            localStorage.setItem(K_SKU, JSON.stringify(c)); updateSkuCount(); toast(`✅ นำเข้า SKU เพิ่ม ${n} รายการ`, "ok");
+      };
+      rd.readAsText(f, 'UTF-8'); ev.target.value = "";
+    }
+
+    function exportSkuCSV() {
+      const map = getSkuMap(), keys = Object.keys(map).sort();
+      const q = (v, t = false) => { const s = String(v ?? "").replace(/"/g, '""'); return t ? `="${s}"` : `"${s}"`; };
+      const rows = ["SKU,Model", ...keys.map(k => `${q(k, true)},${q(map[k])}`)];
+      const u = URL.createObjectURL(new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" }));
+      const a = document.createElement("a"); a.href = u; a.download = `hitachi-sku-map-${new Date().toISOString().slice(0,10)}.csv`; a.click(); URL.revokeObjectURL(u);
+      toast(`💾 สำรองตาราง SKU (${keys.length} รายการ) แล้ว`, "ok");
+    }
+
+    async function postSheet(payload) {
+      const cfg = getCfg();
+      if (!cfg.url) throw new Error("กรุณากด ⚙️ ตั้งค่า Sheets เพื่อใส่ URL ก่อน");
+      const res = await fetch(cfg.url, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ token: cfg.token, ...payload })
+      });
+      const data = await res.json();
+      if (data.status !== "success") throw new Error(data.message || "ส่งไม่สำเร็จ");
+    }
+
+    async function sendLiveToSheets() {
+      const wc = document.getElementById('wc-field').value.trim(), itemType = document.getElementById('type-field').value;
+      const raw = document.getElementById('output').value.trim(), model = document.getElementById('model-field').value.trim(),
+            sku = document.getElementById('sku-field').value.trim(), serial = document.getElementById('serial-field').value.trim();
+      if (!raw && !model && !sku && !serial) return toast("ยังไม่มีข้อมูลให้ส่ง", "warn");
+      if (sku && model) learnSku(sku, model);
+      const btn = document.getElementById('btn-send-one'); btn.disabled = true; btn.innerText = "กำลังส่ง...";
+      try {
+        await postSheet({ wc, itemType, mode: lastFmt || tab.toUpperCase(), model, sku, serial, raw_text: raw });
+        toast("☁️ ส่งเข้า Google Sheets แล้ว", "ok"); clearLive();
+      } catch (e) { toast(e.message, "err"); }
+      finally { btn.disabled = false; btn.innerText = "☁️ ส่งรายการนี้"; }
+    }
+
+    async function syncAllSheets() {
+      const recs = getRecs(), pending = recs.filter(r => !r.synced);
+      if (!pending.length) return toast("✅ ส่งข้อมูลทั้งหมดขึ้น Sheets ครบแล้ว", "ok");
+      const btn = document.getElementById('btn-sync-all'); btn.disabled = true;
+      let ok = 0;
+      for (let i = 0; i < pending.length; i++) {
+        btn.innerText = `ส่ง ${i + 1}/${pending.length}...`;
+        const r = pending[i];
+        try {
+          await postSheet({ wc: r.wc || "", itemType: r.itemType || "", mode: r.mode, model: r.model || "", sku: r.sku || "", serial: r.serial || "", raw_text: r.raw_text || "" });
+          r.synced = true; ok++; saveRecs(recs);
+        } catch (e) { toast(`หยุดที่รายการ ${i + 1}: ${e.message}`, "err"); break; }
+      }
+      btn.disabled = false; btn.innerText = "☁️ ส่งทั้งหมดขึ้น Sheets";
+      if (ok > 0) toast(`☁️ ส่งสำเร็จ ${ok}/${pending.length} รายการ`, "ok");
+    }
+
+    window.onload = () => { updateAutoSaveUI(); updateSkuCount(); renderHistory(); switchTab('qr'); };
+  </script>
+</body>
+</html>
+
