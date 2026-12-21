@@ -27,4 +27,406 @@
     video { width: 100%; display: block; border-radius: 12px; }
     .scan-file-btn { display: block; width: 100%; text-align: center; padding: 10px; margin-bottom: 16px; border-radius: 8px; background: #fff; border: 1px dashed #1a73e8; color: #1a73e8; font-weight: bold; font-size: 0.9rem; cursor: pointer; }
     #btn-capture { width: 100%; padding: 12px; margin: 8px 0 16px; border: none; border-radius: 8px; background: #34a853; color: #fff; font-size: 1rem; font-weight: bold; cursor: pointer; }
-    .card { background: #fff; padding: 14px; bord
+    .card { background: #fff; padding: 14px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,.08); margin-bottom: 16px; }
+    label { font-weight: bold; display: block; margin-bottom: 6px; font-size: 0.95rem; color: #1a73e8; }
+    textarea, input[type="text"] { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 1rem; margin-bottom: 10px; background: #fafafa; }
+    .parsed-fields { background: #f1f3f4; padding: 12px; border-radius: 8px; margin-bottom: 12px; border-left: 4px solid #1a73e8; }
+    .format-badge { display: inline-block; background: #e8f0fe; color: #1a73e8; padding: 2px 8px; border-radius: 6px; font-size: 0.78rem; margin-bottom: 8px; font-weight: bold; }
+    .sku-status { font-size: 0.8rem; margin: -6px 0 10px; font-weight: bold; }
+    .sku-status.found { color: #1e8e3e; }
+    .sku-status.notfound { color: #e37400; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .actions button, .actions label.btn-like { flex: 1; min-width: 105px; padding: 11px 8px; border: none; border-radius: 8px; font-size: 0.9rem; font-weight: bold; cursor: pointer; color: #fff; text-align: center; margin: 0; }
+    .btn-local { background: #34a853; } .btn-save { background: #1a73e8; } .btn-copy { background: #5f6368; }
+    .btn-export { background: #0f9d58; } .btn-import { background: #f29900; } .btn-clear { background: #d93025; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .history-list { max-height: 280px; overflow-y: auto; }
+    .history-item { border: 1px solid #e0e0e0; border-radius: 8px; padding: 10px; margin-bottom: 8px; background: #fafafa; font-size: 0.88rem; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .history-info { word-break: break-all; }
+    .history-time { font-size: 0.75rem; color: #777; margin-top: 4px; }
+    .btn-del { background: #fce8e6; color: #d93025; border: none; border-radius: 6px; padding: 6px 10px; font-weight: bold; cursor: pointer; font-size: 0.8rem; }
+    .empty-text { text-align: center; color: #888; font-size: 0.9rem; padding: 16px 0; }
+    #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #323232; color: #fff; padding: 12px 18px; border-radius: 10px; font-size: 0.92rem; font-weight: bold; box-shadow: 0 4px 12px rgba(0,0,0,.25); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 9999; max-width: 90%; text-align: center; }
+    #toast.show { opacity: 1; } #toast.success { background: #1e8e3e; } #toast.warn { background: #e37400; } #toast.error { background: #d93025; }
+  </style>
+</head>
+<body>
+  <header>
+    <h2>Smart Scanner <span class="ver-tag">v3.1</span></h2>
+    <div class="mode-switch">
+      <button id="btn-qr" class="active" onclick="switchMode('qr')">สแกนทุกบาร์โค้ด / QR</button>
+      <button id="btn-ocr" onclick="switchMode('ocr')">สแกนตัวอักษร (ภาพถ่าย)</button>
+    </div>
+    <div id="autosave-bar" class="autosave-bar">
+      <span id="autosave-label">⚡ Auto-Save: เปิดอยู่ (สแกนติดเก็บทันที)</span>
+      <label class="switch"><input type="checkbox" id="auto-save-toggle" checked onchange="updateAutoSaveUI()"><span class="slider"></span></label>
+    </div>
+  </header>
+
+  <main>
+    <div id="qr-section">
+      <div id="qr-reader" class="camera-box"></div>
+      <label class="scan-file-btn">🖼️ หรือเลือกรูปภาพบาร์โค้ด / QR จากเครื่องเพื่อสแกน<input type="file" id="qr-input-file" accept="image/*" style="display:none;" onchange="scanFromFile(event)"></label>
+    </div>
+
+    <div id="ocr-camera" style="display:none;">
+      <div class="camera-box"><video id="video" autoplay playsinline></video><canvas id="canvas" style="display:none;"></canvas></div>
+      <button id="btn-capture" onclick="captureAndReadText()">📸 ถ่ายภาพและถอดข้อความ</button>
+    </div>
+
+    <section class="card">
+      <label for="output">ข้อมูลดิบที่สแกนล่าสุด:</label>
+      <div id="format-badge" class="format-badge" style="display:none;"></div>
+      <textarea id="output" rows="3" placeholder="รอผลการสแกน..." oninput="processRawText()"></textarea>
+
+      <div class="parsed-fields">
+        <label style="color:#333;">📦 ข้อมูลที่ดึงได้อัตโนมัติ:</label>
+        <label for="model-field" style="font-size:0.85rem;color:#555;margin-top:6px;">ชื่อรุ่น (Model / Marketing Code)</label>
+        <input type="text" id="model-field" placeholder="ชื่อรุ่นจะแสดงที่นี่อัตโนมัติ (หรือพิมพ์เพิ่มเพื่อจำรุ่น)">
+        <div id="sku-status" class="sku-status"></div>
+
+        <label for="sku-field" style="font-size:0.85rem;color:#555;">รหัส SKU</label>
+        <input type="text" id="sku-field" placeholder="รหัส SKU จะปรากฏที่นี่" oninput="lookupModelFromSkuInput()">
+
+        <label for="serial-field" style="font-size:0.85rem;color:#555;">หมายเลขเครื่อง (Serial No.)</label>
+        <input type="text" id="serial-field" placeholder="หมายเลขเครื่องจะปรากฏที่นี่">
+      </div>
+
+      <div class="actions">
+        <button class="btn-local" onclick="saveToLocal(false)">💾 เก็บในเครื่อง</button>
+        <button id="btn-save" class="btn-save" onclick="saveToSheets()">☁️ ส่งเข้า Sheets</button>
+        <button class="btn-copy" onclick="copyResult()">คัดลอก</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <label style="margin-bottom:10px;">🗂️ ข้อมูลที่เก็บไว้ (<span id="record-count">0</span> รายการ)</label>
+      <div class="actions" style="margin-bottom:12px;">
+        <button class="btn-export" onclick="exportCSV()">📥 โหลด Excel (CSV)</button>
+        <label class="btn-like btn-import">📂 นำเข้า SKU (<span id="sku-db-count">0</span>)<input type="file" accept=".csv,.txt" style="display:none;" onchange="importSkuCSV(event)"></label>
+        <button class="btn-clear" onclick="clearAllRecords()">🗑️ ล้างทั้งหมด</button>
+      </div>
+      <div id="history-list" class="history-list"></div>
+    </section>
+  </main>
+
+  <div id="toast"></div>
+
+  <script>
+    const GOOGLE_SHEET_API_URL = "https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec";
+    const API_SECRET_TOKEN = "MY_SECRET_1234";
+    const STORAGE_KEY = "smart_scanner_records_v1";
+    const SKU_MAP_STORAGE_KEY = "smart_scanner_custom_sku_map_v1";
+    const SCAN_COOLDOWN_MS = 2500;
+
+    // ฐานข้อมูล 77 รหัส SKU -> Model
+    const BUILTIN_SKU_MAP = {
+      "7175742800":"BD-90XFVEM","7175743000":"BD-100XFVEADM","7175743900":"BD-100YFVEM","7182483450":"TD-90YFE",
+      "8700000854":"R-V409PTH1","8915053600":"PV-X95N MRE","8996343600":"F-C316TH1","8996413600":"F-C145TH1",
+      "9701115100004":"HR4N7522DSXTH","970112100004":"HRTN5198MXTH","970115100004":"HR4N7522DSXTH","970117100001":"HRSN9552DDXTH",
+      "970321100069":"BD-802HVOW","970321100147":"BD-W90AV","970321100148":"BD-1054HVOS","970322100144":"BD-D1054HVOS",
+      "970323100095":"LTL 20MV00 GG","970427100082":"PV-X70PBKWH","970528100149":"RZ-R10XP","970730101512":"RAK-PH10PCEST",
+      "970838100005":"LF-A6RCWN / Stand Fan","990112102525":"R-H200PD","990112102567":"R-H300PD BBK","990112102626":"R-V510PD BSL",
+      "990112102740":"R-V700PA","990112102861":"R-VG450PDX GBK","990112102882":"R-VG550PDX GBK","990112102965":"R-VGX350PF GBK",
+      "990112102967":"R-VGX350PF-1","990112102969":"R-VGX400PF GBK","990112102970":"R-VGX400PF","990112102971":"R-VGX400PF-1",
+      "990112102972":"R-VGX400PF-1 MIR","990112103014":"R-VX350PF BSL","990112103015":"R-VX350PF-1 BSL","990112103016":"R-VX400PF BSL",
+      "990112103017":"R-VX400PF-1","990112103092":"HRTN5230MXTH","990112103096":"HRTN5230MBBKTH","990112103097":"HRTN5230MXTH",
+      "990112103105":"HRTN5255M","990112103125":"HRTN5275MFUTH","990112103246":"HRTN5255MPSVTH","990112103249":"HRTN5275MPSVTH",
+      "990112103382":"HRTN6408SXTH","990112103384":"HRTN6379SXTH","990112103633":"HRTN5255MFBBKTH","990112103679":"HRTN6408SXTH",
+      "990113100314":"R-S38KPTH CNX","9901150100195":"R-WB700VTH2 GBK","990115100140":"R-WB640PTH1","990115100148":"R-WB640VF GBK",
+      "990115100149":"R-WB640VF GMG","990115100150":"R-WB640VFX","990115100151":"R-WB640VFX","990115100194":"R-WB700VTH2",
+      "990115100195":"R-WB700VTH2","990117100026":"R-S600GP2TH GBK","990117100288":"HRSN9713ESUTH","990117100289":"HRSN9713ESAGBKTH",
+      "990118100050":"R-M600GP2TH","990118100302":"R-M600VAG9THX","990321100437":"BD-120XGV MAG","990321100439":"BD-100GV WH",
+      "990321100440":"BD-120GV WH","990321100445":"BD-W90AV","990322100002":"BD-D120XGV","990322100003":"BD-D100XGV MAG",
+      "990322100004":"BD-D100GV WH","990322100005":"BD-D120GV","990323100647":"SF-140TE SL","990427100034":"PV-XL2K CG",
+      "990934100198":"WT-P100GX2","990934100202":"WT-P300GX2 MGN","990934100268":"WM-PV750GX2DGROAS","990934100282":"WM-P150GX3WHOAS",
+      "990934100285":"WM-P300GX3"
+    };
+
+    let currentMode = 'qr', lastFormat = "", html5QrCode = null, videoStream = null, lastScanned = "", lastScanTime = 0, toastTimer = null;
+
+    function getSkuMap() {
+      try { return { ...BUILTIN_SKU_MAP, ...(JSON.parse(localStorage.getItem(SKU_MAP_STORAGE_KEY)) || {}) }; }
+      catch { return { ...BUILTIN_SKU_MAP }; }
+    }
+    function saveCustomSkuMapping(sku, model) {
+      const cleanSku = String(sku || "").replace(/[^0-9]/g, ''), cleanModel = String(model || "").trim();
+      if (cleanSku.length < 6 || !cleanModel) return;
+      try {
+        const custom = JSON.parse(localStorage.getItem(SKU_MAP_STORAGE_KEY)) || {};
+        if (getSkuMap()[cleanSku] !== cleanModel) {
+          custom[cleanSku] = cleanModel;
+          localStorage.setItem(SKU_MAP_STORAGE_KEY, JSON.stringify(custom));
+          updateSkuDbCount();
+        }
+      } catch (e) {}
+    }
+    function updateSkuDbCount() { document.getElementById('sku-db-count').innerText = Object.keys(getSkuMap()).length; }
+    function lookupModelBySku(sku) { return getSkuMap()[String(sku || "").replace(/[^0-9]/g, '')] || ""; }
+
+    function lookupModelFromSkuInput() {
+      const sku = document.getElementById('sku-field').value.trim();
+      const statusEl = document.getElementById('sku-status');
+      const matched = lookupModelBySku(sku);
+      if (matched) {
+        document.getElementById('model-field').value = matched;
+        statusEl.textContent = "✅ จับคู่ชื่อรุ่นจากฐานข้อมูล SKU แล้ว";
+        statusEl.className = "sku-status found";
+      } else if (sku) {
+        statusEl.textContent = "⚠️ ยังไม่มี SKU นี้ในฐานข้อมูล (พิมพ์ชื่อรุ่นแล้วกดเก็บ ระบบจะจำให้)";
+        statusEl.className = "sku-status notfound";
+      } else { statusEl.textContent = ""; }
+    }
+
+    function importSkuCSV(event) {
+      const file = event.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const custom = JSON.parse(localStorage.getItem(SKU_MAP_STORAGE_KEY) || "{}");
+        let added = 0;
+        e.target.result.split(/\r?\n/).forEach((line, idx) => {
+          const parts = line.split(','); if (parts.length < 2) return;
+          const sku = parts[0].replace(/[^0-9]/g, '');
+          const model = parts.slice(1).join(',').replace(/^"|"$/g, '').trim();
+          if (idx === 0 && !sku) return;
+          if (sku.length >= 6 && model) { custom[sku] = model; added++; }
+        });
+        localStorage.setItem(SKU_MAP_STORAGE_KEY, JSON.stringify(custom));
+        updateSkuDbCount();
+        showToast(`✅ นำเข้าฐานข้อมูล SKU เพิ่ม ${added} รายการแล้ว`, "success");
+      };
+      reader.readAsText(file, 'UTF-8');
+      event.target.value = "";
+    }
+
+    function showToast(msg, type = "success") {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg; toast.className = `show ${type}`;
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => { toast.className = ""; }, 2600);
+    }
+    function playBeep(freq = 880, dur = 120) {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
+        const ctx = new Ctx(), osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = "sine"; osc.frequency.value = freq; gain.gain.value = 0.15;
+        osc.connect(gain); gain.connect(ctx.destination); osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, dur);
+      } catch (e) {}
+    }
+    function updateAutoSaveUI() {
+      const on = document.getElementById('auto-save-toggle').checked;
+      document.getElementById('autosave-bar').classList.toggle('off', !on);
+      document.getElementById('autosave-label').textContent = on ? "⚡ Auto-Save: เปิดอยู่ (สแกนติดเก็บทันที)" : "⏸️ Auto-Save: ปิดอยู่ (กดบันทึกเอง)";
+    }
+
+    async function switchMode(mode) {
+      await stopAllCameras();
+      currentMode = mode; lastScanned = ""; lastScanTime = 0;
+      document.getElementById('btn-qr').classList.toggle('active', mode === 'qr');
+      document.getElementById('btn-ocr').classList.toggle('active', mode === 'ocr');
+      document.getElementById('qr-section').style.display = mode === 'qr' ? 'block' : 'none';
+      document.getElementById('ocr-camera').style.display = mode === 'ocr' ? 'block' : 'none';
+      if (mode === 'qr') startUniversalScanner(); else startOCRCamera();
+    }
+
+    function startUniversalScanner() {
+      html5QrCode = new Html5Qrcode("qr-reader", { experimentalFeatures: { useBarCodeDetectorIfSupported: true } });
+      html5QrCode.start(
+        { facingMode: "environment" },
+        { fps: 12, videoConstraints: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } },
+          qrbox: (w, h) => ({ width: Math.max(160, Math.floor(w * 0.85)), height: Math.max(130, Math.floor(h * 0.55)) }) },
+        (text, res) => handleDecodedText(text, res?.result?.format?.formatName || "BARCODE"),
+        () => {}
+      ).catch(err => console.error(err));
+    }
+
+    function handleDecodedText(text, fmt = "BARCODE") {
+      const now = Date.now();
+      if (text === lastScanned && (now - lastScanTime) < SCAN_COOLDOWN_MS) return;
+      lastScanned = text; lastScanTime = now; lastFormat = fmt;
+      const badge = document.getElementById('format-badge');
+      badge.textContent = `รูปแบบ: ${fmt}`; badge.style.display = 'inline-block';
+      if (navigator.vibrate) navigator.vibrate(100);
+      document.getElementById('output').value = text;
+      processRawText();
+      if (document.getElementById('auto-save-toggle').checked) saveToLocal(true);
+      else { playBeep(880, 100); showToast(`สแกน ${fmt} สำเร็จ!`, "success"); }
+    }
+
+    async function scanFromFile(event) {
+      const file = event.target.files[0]; if (!file) return;
+      try {
+        if (html5QrCode && html5QrCode.isScanning) await html5QrCode.stop();
+        const fs = new Html5Qrcode("qr-reader", { experimentalFeatures: { useBarCodeDetectorIfSupported: true } });
+        handleDecodedText(await fs.scanFile(file, false), "IMAGE-SCAN");
+      } catch { showToast("ไม่พบบาร์โค้ดหรือ QR ในรูปภาพนี้", "error"); }
+      finally { event.target.value = ""; if (currentMode === 'qr') startUniversalScanner(); }
+    }
+
+    async function startOCRCamera() {
+      try {
+        videoStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } } });
+        document.getElementById('video').srcObject = videoStream;
+      } catch (err) { showToast("ไม่สามารถเปิดกล้องได้: " + err.message, "error"); }
+    }
+
+    async function captureAndReadText() {
+      const video = document.getElementById('video'), canvas = document.getElementById('canvas'), output = document.getElementById('output'), btn = document.getElementById('btn-capture');
+      canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+      canvas.getContext('2d').drawImage(video, 0, 0);
+      btn.disabled = true; output.value = "กำลังประมวลผลข้อความ...";
+      try {
+        const { data: { text } } = await Tesseract.recognize(canvas, 'tha+eng');
+        lastFormat = "OCR"; document.getElementById('format-badge').style.display = 'none';
+        output.value = text.trim(); processRawText();
+        if (output.value && document.getElementById('auto-save-toggle').checked) saveToLocal(true);
+      } catch { output.value = ""; showToast("ถอดข้อความไม่สำเร็จ", "error"); }
+      finally { btn.disabled = false; }
+    }
+
+    async function stopAllCameras() {
+      if (html5QrCode && html5QrCode.isScanning) await html5QrCode.stop();
+      if (videoStream) { videoStream.getTracks().forEach(t => t.stop()); videoStream = null; }
+    }
+
+    function processRawText() {
+      const rawText = document.getElementById('output').value.trim();
+      const modelField = document.getElementById('model-field'), skuField = document.getElementById('sku-field'), serialField = document.getElementById('serial-field'), statusEl = document.getElementById('sku-status');
+      if (!rawText) { modelField.value = skuField.value = serialField.value = statusEl.textContent = ""; return; }
+      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+
+      // กรณีที่ 1: ฉลากแอร์ / OCR ที่มีคำว่า หมายเลขเครื่อง หรือ SERIAL NO
+      const acModelMatch = rawText.match(/RA[CSK]-[A-Z0-9]+/i);
+      const serialLabelIdx = lines.findIndex(l => /หมายเลขประจำเครื่อง|หมายเลขเครื่อง|serial\s*no|serial/i.test(l));
+      let serialFromLabel = "";
+      if (serialLabelIdx !== -1) {
+        const sameLine = lines[serialLabelIdx].replace(/หมายเลขประจำเครื่อง|หมายเลขเครื่อง|serial\s*no\.?|serial/gi, '').replace(/[^A-Z0-9]/gi, '').toUpperCase();
+        if (sameLine.length >= 3 && /\d/.test(sameLine)) serialFromLabel = sameLine;
+        else {
+          for (let i = serialLabelIdx + 1; i <= Math.min(serialLabelIdx + 2, lines.length - 1); i++) {
+            const cand = lines[i].replace(/[^A-Z0-9]/gi, '').toUpperCase();
+            if (cand.length >= 3 && /\d/.test(cand)) { serialFromLabel = cand; break; }
+          }
+        }
+      }
+
+      if (acModelMatch || serialFromLabel) {
+        let model = acModelMatch ? acModelMatch[0].toUpperCase() : "";
+        if (!model) {
+          const mIdx = lines.findIndex(l => /marketing\s*code|\bmodel\b|ชื่อรุ่น|รุ่น/i.test(l));
+          if (mIdx !== -1) {
+            const sameM = lines[mIdx].replace(/marketing\s*code|model|ชื่อรุ่น|รุ่น|[:/]/gi, '').trim().split(/\s+/)[0];
+            if (sameM && sameM.length >= 4) model = sameM.toUpperCase();
+            else if (lines[mIdx + 1]) model = lines[mIdx + 1].split(/\s+/)[0].toUpperCase();
+          }
+        }
+        if (model) {
+          model = model.replace(/(?:1[Il]|[Il]1)/g, '1').replace(/[Il](?=\d)/g, '1').replace(/(\d)[Il]/g, '$1' + '1').replace(/O(?=\d)/g, '0').replace(/(\d)O/g, '$1' + '0');
+        }
+        let serial = serialFromLabel;
+        if (!serial && acModelMatch) {
+          const alphaSer = rawText.match(/\b[A-Z]\d{6,}[A-Z0-9]{4,}\b/i), numSer = rawText.match(/\b\d{8,15}\b/);
+          serial = alphaSer ? alphaSer[0].toUpperCase() : (numSer ? numSer[0] : "");
+        }
+        modelField.value = model; skuField.value = ""; serialField.value = serial;
+        statusEl.textContent = model ? "✅ ดึงชื่อรุ่นจากฉลากสำเร็จ" : ""; statusEl.className = "sku-status found";
+        return;
+      }
+
+      // กรณีที่ 2: สแกน QR ตู้เย็น Hitachi และบาร์โค้ดทั่วไป
+      const numbers = rawText.match(/\d{8,}/g) || [];
+      let sku = "", serial = "";
+      if (numbers.length >= 2) {
+        const longCode = numbers.find(n => n.length >= 18);
+        const skuCand = numbers.find(n => n !== longCode && longCode && longCode.startsWith(n));
+        if (longCode && skuCand) {
+          sku = skuCand;
+          const rem = longCode.substring(sku.length);
+          serial = rem.length > 2 ? rem.slice(0, -2) : rem;
+        } else {
+          const skuPrefix = numbers.find(n => (n.startsWith('99') || n.startsWith('97')) && n.length >= 10);
+          if (skuPrefix) { sku = skuPrefix; serial = numbers.find(n => n !== skuPrefix) || ""; }
+          else { sku = numbers[0]; serial = numbers[1]; }
+        }
+      } else if (numbers.length === 1) {
+        const single = numbers[0];
+        if (single.length >= 20 && (single.startsWith('99') || single.startsWith('97'))) {
+          sku = single.slice(0, 12);
+          serial = single.slice(12, -2);
+        } else { sku = single; }
+      } else { sku = lines[0] || ""; }
+
+      const matchedModel = lookupModelBySku(sku);
+      modelField.value = matchedModel; skuField.value = sku; serialField.value = serial;
+      if (matchedModel) { statusEl.textContent = `✅ พบชื่อรุ่นจาก SKU: ${matchedModel}`; statusEl.className = "sku-status found"; }
+      else if (sku) { statusEl.textContent = "⚠️ ยังไม่มี SKU นี้ในฐานข้อมูล (พิมพ์ชื่อรุ่นแล้วกดเก็บ ระบบจะจำให้)"; statusEl.className = "sku-status notfound"; }
+      else { statusEl.textContent = ""; }
+    }
+
+    function getRecords() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch { return []; } }
+    function saveRecords(r) { localStorage.setItem(STORAGE_KEY, JSON.stringify(r)); renderHistory(); }
+
+    function saveToLocal(isAuto = false) {
+      const rawText = document.getElementById('output').value.trim(), model = document.getElementById('model-field').value.trim(), sku = document.getElementById('sku-field').value.trim(), serial = document.getElementById('serial-field').value.trim();
+      if (!rawText && !model && !sku && !serial) { if (!isAuto) showToast("กรุณาสแกนหรือกรอกข้อมูลก่อนบันทึก", "warn"); return; }
+      if (sku && model) saveCustomSkuMapping(sku, model);
+      const records = getRecords();
+      if (isAuto && records.some(i => (serial && i.serial === serial) || (!serial && i.raw_text === rawText))) {
+        playBeep(350, 200); showToast("⚠️ รหัสนี้เคยสแกนบันทึกไว้แล้ว", "warn"); return;
+      }
+      records.unshift({ id: Date.now(), timestamp: new Date().toLocaleString('th-TH'), mode: lastFormat || currentMode, model, sku, serial, raw_text: rawText });
+      saveRecords(records); playBeep(950, 120);
+      if (isAuto) showToast(`✅ บันทึกอัตโนมัติแล้ว (${model || sku || serial})`, "success");
+      else { showToast("💾 บันทึกลงเครื่องเรียบร้อยแล้ว", "success"); clearInputs(); }
+    }
+
+    function deleteRecord(id) { saveRecords(getRecords().filter(i => i.id !== id)); showToast("ลบรายการแล้ว", "warn"); }
+    function clearAllRecords() { if (getRecords().length && confirm("ต้องการล้างข้อมูลทั้งหมดหรือไม่?")) { saveRecords([]); lastScanned = ""; showToast("ล้างข้อมูลทั้งหมดแล้ว", "warn"); } }
+    function esc(s) { return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+    function renderHistory() {
+      const records = getRecords(), listEl = document.getElementById('history-list');
+      document.getElementById('record-count').innerText = records.length;
+      if (!records.length) { listEl.innerHTML = '<div class="empty-text">ยังไม่มีข้อมูลที่บันทึกไว้</div>'; return; }
+      listEl.innerHTML = records.map(i => `<div class="history-item"><div class="history-info"><div><strong>รุ่น (Model):</strong> ${esc(i.model || "-")}</div><div><strong>SKU:</strong> ${esc(i.sku || "-")}</div><div><strong>Serial:</strong> ${esc(i.serial || "-")}</div><div class="history-time">${esc(i.timestamp)} (${esc(i.mode)})</div></div><button class="btn-del" onclick="deleteRecord(${i.id})">ลบ</button></div>`).join('');
+    }
+
+    function exportCSV() {
+      const records = getRecords(); if (!records.length) { showToast("ยังไม่มีข้อมูลสำหรับส่งออก", "warn"); return; }
+      const q = (v, txt = false) => { const s = String(v ?? "").replace(/"/g, '""'); return txt && s ? `="${s}"` : `"${s}"`; };
+      const rows = [["วัน-เวลา","รูปแบบ","ชื่อรุ่น (Model)","รหัส SKU","หมายเลขเครื่อง","ข้อมูลดิบ"].join(","),
+        ...records.map(r => [q(r.timestamp), q(r.mode), q(r.model || ""), q(r.sku, true), q(r.serial, true), q((r.raw_text || "").replace(/\r?\n/g, " "))].join(","))];
+      const url = URL.createObjectURL(new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" }));
+      const a = document.createElement("a"); a.href = url; a.download = `scanner-data-${new Date().toISOString().slice(0,10)}.csv`; a.click(); URL.revokeObjectURL(url);
+    }
+
+    function copyResult() {
+      const raw = document.getElementById('output').value, model = document.getElementById('model-field').value, sku = document.getElementById('sku-field').value, serial = document.getElementById('serial-field').value;
+      if (!raw && !model && !sku && !serial) return;
+      navigator.clipboard.writeText(`Model: ${model}\nSKU: ${sku}\nSerial: ${serial}\n\n[Raw Data]:\n${raw}`);
+      showToast("คัดลอกข้อมูลแล้ว", "success");
+    }
+
+    function clearInputs() {
+      lastScanned = ""; document.getElementById('format-badge').style.display = 'none';
+      ['output','model-field','sku-field','serial-field'].forEach(id => document.getElementById(id).value = "");
+      document.getElementById('sku-status').textContent = "";
+    }
+
+    async function saveToSheets() {
+      const btn = document.getElementById('btn-save'), rawText = document.getElementById('output').value.trim(), model = document.getElementById('model-field').value.trim(), sku = document.getElementById('sku-field').value.trim(), serial = document.getElementById('serial-field').value.trim();
+      if (!rawText && !model && !sku && !serial) { showToast("กรุณาสแกนข้อมูลก่อนส่ง", "warn"); return; }
+      if (sku && model) saveCustomSkuMapping(sku, model);
+      btn.disabled = true; btn.innerText = "กำลังส่ง...";
+      try {
+        const res = await fetch(GOOGLE_SHEET_API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ token: API_SECRET_TOKEN, mode: lastFormat || currentMode, model, sku, serial, raw_text: rawText }) });
+        const result = await res.json(); if (result.status !== "success") throw new Error(result.message);
+        showToast("☁️ ส่งเข้า Google Sheets เรียบร้อยแล้ว!", "success"); clearInputs();
+      } catch (err) { showToast("เกิดข้อผิดพลาด: " + err.message, "error"); }
+      finally { btn.disabled = false; btn.innerText = "☁️ ส่งเข้า Sheets"; }
+    }
+
+    window.onload = () => { updateAutoSaveUI(); updateSkuDbCount(); renderHistory(); switchMode('qr'); };
+  </script>
+</body>
+</html>
