@@ -353,18 +353,32 @@
       }
     }
 
-    // 6. สกัด SKU และ Serial Number (ตัด 2 ตัวท้าย)
+    // ⚙️ 6. ฟังก์ชันสกัดข้อมูลสำหรับทั้ง ตู้ และ แอร์ Hitachi (รองรับภาพถ่าย OCR 100%)
     function processRawText() {
-      const rawText = document.getElementById('output').value;
+      const rawText = document.getElementById('output').value.trim();
       const skuField = document.getElementById('sku-field');
       const serialField = document.getElementById('serial-field');
 
-      if (!rawText.trim()) {
+      if (!rawText) {
         skuField.value = "";
         serialField.value = "";
         return;
       }
 
+      // --- กรณีที่ 1: การสแกนฉลากแอร์ Hitachi (สแกนจากรูปถ่าย OCR) ---
+      // ตรวจหา Model แอร์ที่มีโครงสร้าง RAC-... หรือ RAS-...
+      const acModelMatch = rawText.match(/RA[CS]-[A-Z0-9]+/i);
+      // ตรวจหาตัวเลข Serial แอร์ที่มีขนาด 10 หลักเป๊ะๆ
+      const acSerialMatch = rawText.match(/\b\d{10}\b/);
+
+      if (acModelMatch) {
+        // หากพบรหัสรุ่นแอร์ (RAC/RAS) ให้ใส่ข้อมูลทันที
+        skuField.value = acModelMatch[0].toUpperCase(); // ใส่ในช่อง รุ่น / SKU
+        serialField.value = acSerialMatch ? acSerialMatch[0] : ""; // ใส่ในช่องหมายเลขเครื่อง
+        return; // ทำงานเสร็จสิ้น
+      }
+
+      // --- กรณีที่ 2: การสแกนข้อมูลตู้ Hitachi (แบบเดิม) ---
       const numbers = rawText.match(/\d{10,}/g) || [];
       let sku = "";
       let serial = "";
@@ -376,10 +390,14 @@
 
         if (fullCode.startsWith(sku)) {
           let remaining = fullCode.substring(sku.length);
+          // ตัดตัวเลข 2 ตัวท้ายสุดออกเสมอ
           serial = remaining.length > 2 ? remaining.slice(0, -2) : remaining;
         }
       } else if (numbers.length === 1) {
         sku = numbers[0];
+      } else {
+        // กรณีบาร์โค้ดผสมตัวอักษรทั่วไป
+        sku = rawText.split(/\r?\n/)[0].trim();
       }
 
       skuField.value = sku;
