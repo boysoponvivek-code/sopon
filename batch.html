@@ -172,37 +172,55 @@
       });
     }
 
-    // สกัดข้อมูล (อัปเกรดตัด SKU + Serial ทุกรูปแบบ + แก้บั๊กแอร์)
+        // สกัดข้อมูลตามคำว่า รุ่น/Model และ หมายเลขเครื่อง/Serial No. (ไม่จำกัดจำนวนหลัก) + QR ตู้เย็น
     function parseRawText(rawText) {
       const text = String(rawText || "").trim();
       if (!text) return { model: "", sku: "", serial: "" };
       const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
 
-      // กรณีที่ 1: ฉลากแอร์ / OCR ที่มีคำว่า หมายเลขเครื่อง หรือ SERIAL NO
-      const acModelMatch = text.match(/RA[CSK]-[A-Z0-9]+/i);
-      const serialLabelIdx = lines.findIndex(l => /หมายเลขประจำเครื่อง|หมายเลขเครื่อง|serial\s*no|serial/i.test(l));
-      let serialFromLabel = "";
-      if (serialLabelIdx !== -1) {
-        const sameLine = lines[serialLabelIdx].replace(/หมายเลขประจำเครื่อง|หมายเลขเครื่อง|serial\s*no\.?|serial/gi, '').replace(/[^A-Z0-9]/gi, '').toUpperCase();
-        if (sameLine.length >= 3 && /\d/.test(sameLine)) serialFromLabel = sameLine;
-        else {
-          for (let i = serialLabelIdx + 1; i <= Math.min(serialLabelIdx + 2, lines.length - 1); i++) {
-            const cand = lines[i].replace(/[^A-Z0-9]/gi, '').toUpperCase();
-            if (cand.length >= 3 && /\d/.test(cand)) { serialFromLabel = cand; break; }
-          }
-        }
-      }
+      // Helper: ล้างคำนำหน้าและอักขระขยะหัว-ท้ายประโยค
+      const cleanModelText = (str) => {
+        return String(str || "")
+          .replace(/TIS\s*\d+[\-\d]*/gi, '') // ตัดเลข มอก. ท้ายบรรทัดออก
+          .replace(/^[\s:\/=\-\.]+|[\s:\/=\-\.\|,]+$/g, '')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .toUpperCase();
+      };
 
-      if (acModelMatch || serialFromLabel) {
-        let model = acModelMatch ? acModelMatch[0].toUpperCase() : "";
-        if (!model) {
-          const mIdx = lines.findIndex(l => /marketing\s*code|\bmodel\b|ชื่อรุ่น|รุ่น/i.test(l));
-          if (mIdx !== -1) {
-            const sameM = lines[mIdx].replace(/marketing\s*code|model|ชื่อรุ่น|รุ่น|[:/]/gi, '').trim().split(/\s+/)[0];
-            if (sameM && sameM.length >= 4) model = sameM.toUpperCase();
-            else if (lines[mIdx + 1]) model = lines[mIdx + 1].split(/\s+/)[0].toUpperCase();
+      const cleanSerialText = (str) => {
+        // ดึงรหัส/ตัวเลขตั้งแต่เริ่มจนสิ้นสุดประโยค (ตัดช่องว่างและเครื่องหมายขยะออก ไม่จำกัดจำนวนหลัก)
+        const s = String(str || "").replace(/^[\s:\/=\-\.\|,]+|[\s:\/=\-\.\|,]+$/g, '').trim();
+        // หากเป็นประโยคที่มีแต่ตัวเลขหรือเว้นวรรค ให้รวมตัวเลขทั้งหมดในประโยคนั้น
+        const alnum = s.replace(/[^A-Z0-9]/gi, '').toUpperCase();
+        return /\d/.test(alnum) ? alnum : "";
+      };
+
+      // --- กรณีที่ 1: คัดกรองตามคำว่า รุ่น / Model และ หมายเลขเครื่อง / Serial No. ---
+      const modelLabelIdx = lines.findIndex(l => /marketing\s*code|ชื่อรุ่น|รุ่น|\bmodel\b/i.test(l));
+      const serialLabelIdx = lines.findIndex(l => /หมายเลขประจำเครื่อง|หมายเลขเครื่อง|serial\s*no|serial/i.test(l));
+      const acModelMatch = text.match(/RA[CSK]-[A-Z0-9]+/i);
+
+      if (modelLabelIdx !== -1 || serialLabelIdx !== -1 || acModelMatch) {
+        // 1) ดึงชื่อรุ่น (Model)
+        let model = "";
+        if (modelLabelIdx !== -1) {
+          // เช็กข้อความหลังคำว่า รุ่น / model ในบรรทัดเดียวกันก่อน
+          const afterModelLabel = lines[modelLabelIdx]
+            .replace(/.*(?:marketing\s*code|ชื่อรุ่น|รุ่นแบบแยกส่วน|รุ่น|model)\s*[:\/=\-]?\s*/i, '');
+          const sameLineModel = cleanModelText(afterModelLabel);
+
+          if (sameLineModel && !/^(?:model|ชื่อรุ่น|รุ่น|\/|\s)*$/i.test(sameLineModel)) {
+            model = sameLineModel;
+          } else if (lines[modelLabelIdx + 1]) {
+            // ถ้าบรรทัดเดียวกันไม่มีชื่อรุ่น ให้ดึงจากบรรทัดถัดไปจนจบประโยค
+            model = cleanModelText(lines[modelLabelIdx + 1]);
           }
         }
+        // Fallback หากยังไม่ได้ชื่อรุ่นแต่เจอรหัสแอร์ RAC/RAS/RAK
+        if (!model && acModelMatch) model = acModelMatch[0].toUpperCase();
+
+        // แก้คำเพี้ยน OCR ในชื่อรุ่น (กันเลข 1 เบิ้ล และแก้ I/l->1, O->0 ข้างตัวเลข)
         if (model) {
           model = model
             .replace(/(?:1[Il]|[Il]1)/g, '1')
@@ -211,15 +229,30 @@
             .replace(/O(?=\d)/g, '0')
             .replace(/(\d)O/g, '$1' + '0');
         }
-        let serial = serialFromLabel;
-        if (!serial && acModelMatch) {
-          const alphaSer = text.match(/\b[A-Z]\d{6,}[A-Z0-9]{4,}\b/i), numSer = text.match(/\b\d{8,15}\b/);
-          serial = alphaSer ? alphaSer[0].toUpperCase() : (numSer ? numSer[0] : "");
+
+        // 2) ดึงหมายเลขเครื่อง (ไม่จำกัดจำนวนหลัก นับจากเริ่มถึงสิ้นสุดประโยค)
+        let serial = "";
+        if (serialLabelIdx !== -1) {
+          // เช็กในบรรทัดเดียวกันหลังคำว่า หมายเลขเครื่อง / Serial No. จนจบประโยค
+          const afterSerialLabel = lines[serialLabelIdx]
+            .replace(/.*(?:หมายเลขประจำเครื่อง|หมายเลขเครื่อง|serial\s*no\.?|serial)\s*[:\/=\-]?\s*/i, '');
+          const sameLineSerial = cleanSerialText(afterSerialLabel);
+
+          if (sameLineSerial) {
+            serial = sameLineSerial;
+          } else {
+            // ถ้าบรรทัดเดียวกันไม่มีตัวเลข ให้ดึงจากบรรทัดถัดไปตั้งแต่เริ่มจนจบประโยค
+            for (let i = serialLabelIdx + 1; i <= Math.min(serialLabelIdx + 2, lines.length - 1); i++) {
+              const cand = cleanSerialText(lines[i]);
+              if (cand) { serial = cand; break; }
+            }
+          }
         }
+
         return { model, sku: "", serial };
       }
 
-      // กรณีที่ 2: สแกน QR ตู้เย็น Hitachi และบาร์โค้ดทั่วไป (อัปเกรดตัด SKU+Serial ทุกรูปแบบ)
+      // --- กรณีที่ 2: สแกน QR ตู้เย็น Hitachi และบาร์โค้ดทั่วไป ---
       const numbers = text.match(/\d{8,}/g) || [];
       let sku = "", serial = "";
       const knownSkus = Object.keys(getSkuMap()).sort((a, b) => b.length - a.length);
@@ -228,16 +261,10 @@
       if (longCode) {
         const skuFromDb = knownSkus.find(k => longCode.startsWith(k));
         const skuFromQr = numbers.find(n => n !== longCode && n.length <= 13 && longCode.startsWith(n));
-
-        if (skuFromDb) {
-          sku = skuFromDb;
-        } else if (skuFromQr) {
-          sku = skuFromQr;
-        } else if (longCode.startsWith('99') || longCode.startsWith('97')) {
-          sku = longCode.slice(0, 12);
-        } else {
-          sku = longCode.slice(0, 10);
-        }
+        if (skuFromDb) sku = skuFromDb;
+        else if (skuFromQr) sku = skuFromQr;
+        else if (longCode.startsWith('99') || longCode.startsWith('97')) sku = longCode.slice(0, 12);
+        else sku = longCode.slice(0, 10);
 
         const rem = longCode.substring(sku.length);
         serial = rem.length >= 12 ? rem.slice(0, -2) : rem;
@@ -254,6 +281,7 @@
 
       return { model: lookupModelBySku(sku), sku, serial };
     }
+
 
     async function handleBatchFiles(event) {
       const files = Array.from(event.target.files || []);
