@@ -3,19 +3,23 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Smart Scanner v3.1</title>
+  <meta name="theme-color" content="#1a73e8">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Smart Scanner">
+  <title>Smart Scanner v3.2</title>
   <script src="https://unpkg.com/html5-qrcode"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; padding: 16px 16px 76px; background: #f4f6f9; color: #333; }
+    body { margin: 0; padding: 14px 14px 76px; background: #f4f6f9; color: #333; }
     header { text-align: center; margin-bottom: 12px; }
     h2 { margin: 0 0 10px; font-size: 1.2rem; color: #1a73e8; }
     .ver-tag { display: inline-block; background: #e8f0fe; color: #1a73e8; font-size: 0.72rem; padding: 2px 7px; border-radius: 99px; vertical-align: middle; }
     .mode-switch { display: flex; gap: 8px; margin-bottom: 10px; }
-    .mode-switch button { flex: 1; padding: 10px; border: none; border-radius: 8px; font-size: 0.95rem; font-weight: bold; cursor: pointer; background: #e0e0e0; color: #555; }
+    .mode-switch button { flex: 1; padding: 10px; border: none; border-radius: 8px; font-size: 0.92rem; font-weight: bold; cursor: pointer; background: #e0e0e0; color: #555; }
     .mode-switch button.active { background: #1a73e8; color: #fff; }
-    .autosave-bar { display: flex; align-items: center; justify-content: space-between; background: #e8f5e9; border: 1px solid #c8e6c9; color: #1b5e20; padding: 10px 14px; border-radius: 10px; font-size: 0.88rem; font-weight: bold; }
+    .autosave-bar { display: flex; align-items: center; justify-content: space-between; background: #e8f5e9; border: 1px solid #c8e6c9; color: #1b5e20; padding: 9px 12px; border-radius: 10px; font-size: 0.85rem; font-weight: bold; }
     .autosave-bar.off { background: #eee; border-color: #ddd; color: #666; }
     .switch { position: relative; display: inline-block; width: 46px; height: 26px; margin: 0; }
     .switch input { opacity: 0; width: 0; height: 0; }
@@ -23,42 +27,51 @@
     .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px; background: #fff; transition: .25s; border-radius: 50%; }
     input:checked + .slider { background: #34a853; }
     input:checked + .slider:before { transform: translateX(20px); }
-    .camera-box { background: #000; border-radius: 12px; overflow: hidden; margin-bottom: 10px; min-height: 240px; }
+    .camera-box { background: #000; border-radius: 12px; overflow: hidden; margin-bottom: 8px; min-height: 230px; }
     video { width: 100%; display: block; border-radius: 12px; }
-    .scan-file-btn { display: block; width: 100%; text-align: center; padding: 10px; margin-bottom: 16px; border-radius: 8px; background: #fff; border: 1px dashed #1a73e8; color: #1a73e8; font-weight: bold; font-size: 0.9rem; cursor: pointer; }
-    #btn-capture { width: 100%; padding: 12px; margin: 8px 0 16px; border: none; border-radius: 8px; background: #34a853; color: #fff; font-size: 1rem; font-weight: bold; cursor: pointer; }
-    .card { background: #fff; padding: 14px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,.08); margin-bottom: 16px; }
-    label { font-weight: bold; display: block; margin-bottom: 6px; font-size: 0.95rem; color: #1a73e8; }
-    textarea, input[type="text"] { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 1rem; margin-bottom: 10px; background: #fafafa; }
+    .cam-tools { display: flex; gap: 8px; margin-bottom: 14px; }
+    .cam-tools button, .cam-tools label { flex: 1; text-align: center; padding: 10px 8px; border-radius: 8px; font-weight: bold; font-size: 0.88rem; cursor: pointer; margin: 0; }
+    .btn-flash { background: #fff; border: 1px solid #f29900; color: #b06000; }
+    .btn-flash.on { background: #f29900; color: #fff; }
+    .scan-file-btn { background: #fff; border: 1px dashed #1a73e8; color: #1a73e8; }
+    #btn-capture { width: 100%; padding: 12px; margin: 0 0 10px; border: none; border-radius: 8px; background: #34a853; color: #fff; font-size: 1rem; font-weight: bold; cursor: pointer; }
+    .card { background: #fff; padding: 14px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,.08); margin-bottom: 14px; }
+    label { font-weight: bold; display: block; margin-bottom: 5px; font-size: 0.9rem; color: #1a73e8; }
+    textarea, input[type="text"], select { width: 100%; padding: 9px 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 0.96rem; margin-bottom: 10px; background: #fafafa; }
+    .row-2 { display: flex; gap: 8px; }
+    .row-2 > div { flex: 1; }
     .parsed-fields { background: #f1f3f4; padding: 12px; border-radius: 8px; margin-bottom: 12px; border-left: 4px solid #1a73e8; }
     .format-badge { display: inline-block; background: #e8f0fe; color: #1a73e8; padding: 2px 8px; border-radius: 6px; font-size: 0.78rem; margin-bottom: 8px; font-weight: bold; }
     .sku-status { font-size: 0.8rem; margin: -6px 0 10px; font-weight: bold; }
     .sku-status.found { color: #1e8e3e; }
     .sku-status.notfound { color: #e37400; }
     .actions { display: flex; gap: 8px; flex-wrap: wrap; }
-    .actions button, .actions label.btn-like { flex: 1; min-width: 105px; padding: 11px 8px; border: none; border-radius: 8px; font-size: 0.9rem; font-weight: bold; cursor: pointer; color: #fff; text-align: center; margin: 0; }
+    .actions button, .actions label.btn-like { flex: 1; min-width: 100px; padding: 10px 8px; border: none; border-radius: 8px; font-size: 0.86rem; font-weight: bold; cursor: pointer; color: #fff; text-align: center; margin: 0; }
     .btn-local { background: #34a853; } .btn-save { background: #1a73e8; } .btn-copy { background: #5f6368; }
-    .btn-export { background: #0f9d58; } .btn-import { background: #f29900; } .btn-clear { background: #d93025; }
+    .btn-export { background: #0f9d58; } .btn-import { background: #f29900; } .btn-backup { background: #673ab7; } .btn-clear { background: #d93025; }
     button:disabled { opacity: 0.6; cursor: not-allowed; }
-    .history-list { max-height: 280px; overflow-y: auto; }
-    .history-item { border: 1px solid #e0e0e0; border-radius: 8px; padding: 10px; margin-bottom: 8px; background: #fafafa; font-size: 0.88rem; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .history-list { max-height: 300px; overflow-y: auto; }
+    .history-item { border: 1px solid #e0e0e0; border-radius: 8px; padding: 10px; margin-bottom: 8px; background: #fafafa; font-size: 0.86rem; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
     .history-info { word-break: break-all; }
-    .history-time { font-size: 0.75rem; color: #777; margin-top: 4px; }
+    .history-time { font-size: 0.74rem; color: #777; margin-top: 4px; }
+    .sync-tag { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 0.72rem; font-weight: bold; margin-left: 4px; }
+    .sync-tag.ok { background: #e8f5e9; color: #1e8e3e; }
+    .sync-tag.wait { background: #fef7e0; color: #b06000; }
     .btn-del { background: #fce8e6; color: #d93025; border: none; border-radius: 6px; padding: 6px 10px; font-weight: bold; cursor: pointer; font-size: 0.8rem; }
     .empty-text { text-align: center; color: #888; font-size: 0.9rem; padding: 16px 0; }
-    #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #323232; color: #fff; padding: 12px 18px; border-radius: 10px; font-size: 0.92rem; font-weight: bold; box-shadow: 0 4px 12px rgba(0,0,0,.25); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 9999; max-width: 90%; text-align: center; }
+    #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #323232; color: #fff; padding: 12px 18px; border-radius: 10px; font-size: 0.9rem; font-weight: bold; box-shadow: 0 4px 12px rgba(0,0,0,.25); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 9999; max-width: 92%; text-align: center; }
     #toast.show { opacity: 1; } #toast.success { background: #1e8e3e; } #toast.warn { background: #e37400; } #toast.error { background: #d93025; }
   </style>
 </head>
 <body>
   <header>
-    <h2>Smart Scanner <span class="ver-tag">v3.1</span></h2>
+    <h2>Smart Scanner <span class="ver-tag">v3.2</span></h2>
     <div class="mode-switch">
       <button id="btn-qr" class="active" onclick="switchMode('qr')">สแกนทุกบาร์โค้ด / QR</button>
       <button id="btn-ocr" onclick="switchMode('ocr')">สแกนตัวอักษร (ภาพถ่าย)</button>
     </div>
     <div id="autosave-bar" class="autosave-bar">
-      <span id="autosave-label">⚡ Auto-Save: เปิดอยู่ (สแกนติดเก็บทันที)</span>
+      <span id="autosave-label">⚡ Auto-Save: เปิดอยู่ (หยุดรอเมื่อเจอ SKU ใหม่)</span>
       <label class="switch"><input type="checkbox" id="auto-save-toggle" checked onchange="updateAutoSaveUI()"><span class="slider"></span></label>
     </div>
   </header>
@@ -66,45 +79,72 @@
   <main>
     <div id="qr-section">
       <div id="qr-reader" class="camera-box"></div>
-      <label class="scan-file-btn">🖼️ หรือเลือกรูปภาพบาร์โค้ด / QR จากเครื่องเพื่อสแกน<input type="file" id="qr-input-file" accept="image/*" style="display:none;" onchange="scanFromFile(event)"></label>
+      <div class="cam-tools">
+        <button id="btn-flash-qr" class="btn-flash" onclick="toggleFlash()">🔦 ไฟฉาย: ปิด</button>
+        <label class="scan-file-btn">🖼️ สแกนจากรูปภาพ<input type="file" id="qr-input-file" accept="image/*" style="display:none;" onchange="scanFromFile(event)"></label>
+      </div>
     </div>
 
     <div id="ocr-camera" style="display:none;">
       <div class="camera-box"><video id="video" autoplay playsinline></video><canvas id="canvas" style="display:none;"></canvas></div>
       <button id="btn-capture" onclick="captureAndReadText()">📸 ถ่ายภาพและถอดข้อความ</button>
+      <div class="cam-tools">
+        <button id="btn-flash-ocr" class="btn-flash" onclick="toggleFlash()">🔦 ไฟฉาย: ปิด</button>
+      </div>
     </div>
 
     <section class="card">
+      <div class="row-2">
+        <div>
+          <label for="wc-field">เลขใบงาน (WC) / หมายเหตุ</label>
+          <input type="text" id="wc-field" placeholder="เช่น 19745394">
+        </div>
+        <div>
+          <label for="type-field">ประเภทเครื่อง</label>
+          <select id="type-field">
+            <option value="เครื่องเดิม">เครื่องเดิม</option>
+            <option value="เครื่องเปลี่ยนใหม่">เครื่องเปลี่ยนใหม่</option>
+            <option value="สต็อกทั่วไป">สต็อกทั่วไป</option>
+          </select>
+        </div>
+      </div>
+
       <label for="output">ข้อมูลดิบที่สแกนล่าสุด:</label>
       <div id="format-badge" class="format-badge" style="display:none;"></div>
-      <textarea id="output" rows="3" placeholder="รอผลการสแกน..." oninput="processRawText()"></textarea>
+      <textarea id="output" rows="2" placeholder="รอผลการสแกน..." oninput="processRawText()"></textarea>
 
       <div class="parsed-fields">
         <label style="color:#333;">📦 ข้อมูลที่ดึงได้อัตโนมัติ:</label>
-        <label for="model-field" style="font-size:0.85rem;color:#555;margin-top:6px;">ชื่อรุ่น (Model / Marketing Code)</label>
+        <label for="model-field" style="font-size:0.84rem;color:#555;margin-top:4px;">ชื่อรุ่น (Model / Marketing Code)</label>
         <input type="text" id="model-field" placeholder="ชื่อรุ่นจะแสดงที่นี่อัตโนมัติ (หรือพิมพ์เพิ่มเพื่อจำรุ่น)">
         <div id="sku-status" class="sku-status"></div>
 
-        <label for="sku-field" style="font-size:0.85rem;color:#555;">รหัส SKU</label>
+        <label for="sku-field" style="font-size:0.84rem;color:#555;">รหัส SKU</label>
         <input type="text" id="sku-field" placeholder="รหัส SKU จะปรากฏที่นี่" oninput="lookupModelFromSkuInput()">
 
-        <label for="serial-field" style="font-size:0.85rem;color:#555;">หมายเลขเครื่อง (Serial No.)</label>
+        <label for="serial-field" style="font-size:0.84rem;color:#555;">หมายเลขเครื่อง (Serial No.)</label>
         <input type="text" id="serial-field" placeholder="หมายเลขเครื่องจะปรากฏที่นี่">
       </div>
 
       <div class="actions">
         <button class="btn-local" onclick="saveToLocal(false)">💾 เก็บในเครื่อง</button>
-        <button id="btn-save" class="btn-save" onclick="saveToSheets()">☁️ ส่งเข้า Sheets</button>
+        <button id="btn-save" class="btn-save" onclick="saveToSheets()">☁️ ส่งรายการนี้</button>
         <button class="btn-copy" onclick="copyResult()">คัดลอก</button>
       </div>
     </section>
 
     <section class="card">
-      <label style="margin-bottom:10px;">🗂️ ข้อมูลที่เก็บไว้ (<span id="record-count">0</span> รายการ)</label>
-      <div class="actions" style="margin-bottom:12px;">
+      <label style="margin-bottom:8px;">🗂️ ข้อมูลที่เก็บไว้ (<span id="record-count">0</span> รายการ)</label>
+      <input type="text" id="history-search" placeholder="🔍 ค้นหาเลข WC, ชื่อรุ่น, SKU หรือ Serial..." oninput="renderHistory()">
+
+      <div class="actions" style="margin-bottom:8px;">
+        <button id="btn-sync-all" class="btn-save" onclick="syncAllToSheets()">☁️ ส่งทั้งหมดขึ้น Sheets</button>
         <button class="btn-export" onclick="exportCSV()">📥 โหลด Excel (CSV)</button>
+      </div>
+      <div class="actions" style="margin-bottom:12px;">
         <label class="btn-like btn-import">📂 นำเข้า SKU (<span id="sku-db-count">0</span>)<input type="file" accept=".csv,.txt" style="display:none;" onchange="importSkuCSV(event)"></label>
-        <button class="btn-clear" onclick="clearAllRecords()">🗑️ ล้างทั้งหมด</button>
+        <button class="btn-backup" onclick="exportSkuCSV()">💾 สำรองตาราง SKU</button>
+        <button class="btn-clear" onclick="clearAllRecords()">🗑️ ล้างประวัติ</button>
       </div>
       <div id="history-list" class="history-list"></div>
     </section>
@@ -143,7 +183,7 @@
       "990934100285":"WM-P300GX3"
     };
 
-    let currentMode = 'qr', lastFormat = "", html5QrCode = null, videoStream = null, lastScanned = "", lastScanTime = 0, toastTimer = null;
+    let currentMode = 'qr', lastFormat = "", html5QrCode = null, videoStream = null, lastScanned = "", lastScanTime = 0, toastTimer = null, torchOn = false;
 
     function getSkuMap() {
       try { return { ...BUILTIN_SKU_MAP, ...(JSON.parse(localStorage.getItem(SKU_MAP_STORAGE_KEY)) || {}) }; }
@@ -165,16 +205,13 @@
     function lookupModelBySku(sku) { return getSkuMap()[String(sku || "").replace(/[^0-9]/g, '')] || ""; }
 
     function lookupModelFromSkuInput() {
-      const sku = document.getElementById('sku-field').value.trim();
-      const statusEl = document.getElementById('sku-status');
+      const sku = document.getElementById('sku-field').value.trim(), statusEl = document.getElementById('sku-status');
       const matched = lookupModelBySku(sku);
       if (matched) {
         document.getElementById('model-field').value = matched;
-        statusEl.textContent = "✅ จับคู่ชื่อรุ่นจากฐานข้อมูล SKU แล้ว";
-        statusEl.className = "sku-status found";
+        statusEl.textContent = "✅ จับคู่ชื่อรุ่นจากฐานข้อมูล SKU แล้ว"; statusEl.className = "sku-status found";
       } else if (sku) {
-        statusEl.textContent = "⚠️ ยังไม่มี SKU นี้ในฐานข้อมูล (พิมพ์ชื่อรุ่นแล้วกดเก็บ ระบบจะจำให้)";
-        statusEl.className = "sku-status notfound";
+        statusEl.textContent = "⚠️ SKU ใหม่! พิมพ์ชื่อรุ่นแล้วกดบันทึก 1 ครั้ง ระบบจะจำให้ตลอด"; statusEl.className = "sku-status notfound";
       } else { statusEl.textContent = ""; }
     }
 
@@ -195,14 +232,22 @@
         updateSkuDbCount();
         showToast(`✅ นำเข้าฐานข้อมูล SKU เพิ่ม ${added} รายการแล้ว`, "success");
       };
-      reader.readAsText(file, 'UTF-8');
-      event.target.value = "";
+      reader.readAsText(file, 'UTF-8'); event.target.value = "";
+    }
+
+    function exportSkuCSV() {
+      const map = getSkuMap(), keys = Object.keys(map).sort();
+      const q = (v, txt = false) => { const s = String(v ?? "").replace(/"/g, '""'); return txt ? `="${s}"` : `"${s}"`; };
+      const rows = ["SKU,Model", ...keys.map(k => `${q(k, true)},${q(map[k])}`)];
+      const url = URL.createObjectURL(new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" }));
+      const a = document.createElement("a"); a.href = url; a.download = `hitachi-sku-map-${new Date().toISOString().slice(0,10)}.csv`; a.click(); URL.revokeObjectURL(url);
+      showToast(`💾 สำรองตาราง SKU (${keys.length} รายการ) แล้ว`, "success");
     }
 
     function showToast(msg, type = "success") {
       const toast = document.getElementById('toast');
       toast.textContent = msg; toast.className = `show ${type}`;
-      clearTimeout(toastTimer); toastTimer = setTimeout(() => { toast.className = ""; }, 2600);
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => { toast.className = ""; }, 2800);
     }
     function playBeep(freq = 880, dur = 120) {
       try {
@@ -216,12 +261,36 @@
     function updateAutoSaveUI() {
       const on = document.getElementById('auto-save-toggle').checked;
       document.getElementById('autosave-bar').classList.toggle('off', !on);
-      document.getElementById('autosave-label').textContent = on ? "⚡ Auto-Save: เปิดอยู่ (สแกนติดเก็บทันที)" : "⏸️ Auto-Save: ปิดอยู่ (กดบันทึกเอง)";
+      document.getElementById('autosave-label').textContent = on ? "⚡ Auto-Save: เปิดอยู่ (หยุดรอเมื่อเจอ SKU ใหม่)" : "⏸️ Auto-Save: ปิดอยู่ (กดบันทึกเอง)";
+    }
+
+    function updateFlashButtons() {
+      ['btn-flash-qr', 'btn-flash-ocr'].forEach(id => {
+        const b = document.getElementById(id); if (!b) return;
+        b.classList.toggle('on', torchOn);
+        b.textContent = torchOn ? "🔦 ไฟฉาย: เปิด" : "🔦 ไฟฉาย: ปิด";
+      });
+    }
+
+    async function toggleFlash() {
+      try {
+        const vid = currentMode === 'qr' ? document.querySelector('#qr-reader video') : document.getElementById('video');
+        const track = vid && vid.srcObject ? vid.srcObject.getVideoTracks()[0] : null;
+        if (!track) { showToast("ยังไม่พบสัญญาณกล้อง", "warn"); return; }
+        const caps = track.getCapabilities ? track.getCapabilities() : {};
+        if (!caps.torch) { showToast("กล้องหรือเบราว์เซอร์เครื่องนี้ไม่รองรับเปิดไฟฉาย", "warn"); return; }
+        torchOn = !torchOn;
+        await track.applyConstraints({ advanced: [{ torch: torchOn }] });
+        updateFlashButtons();
+      } catch (err) {
+        torchOn = false; updateFlashButtons();
+        showToast("ไม่สามารถเปิดไฟฉายได้บนอุปกรณ์นี้", "warn");
+      }
     }
 
     async function switchMode(mode) {
       await stopAllCameras();
-      currentMode = mode; lastScanned = ""; lastScanTime = 0;
+      currentMode = mode; lastScanned = ""; lastScanTime = 0; torchOn = false; updateFlashButtons();
       document.getElementById('btn-qr').classList.toggle('active', mode === 'qr');
       document.getElementById('btn-ocr').classList.toggle('active', mode === 'ocr');
       document.getElementById('qr-section').style.display = mode === 'qr' ? 'block' : 'none';
@@ -249,8 +318,20 @@
       if (navigator.vibrate) navigator.vibrate(100);
       document.getElementById('output').value = text;
       processRawText();
-      if (document.getElementById('auto-save-toggle').checked) saveToLocal(true);
-      else { playBeep(880, 100); showToast(`สแกน ${fmt} สำเร็จ!`, "success"); }
+
+      const sku = document.getElementById('sku-field').value.trim();
+      const model = document.getElementById('model-field').value.trim();
+      if (document.getElementById('auto-save-toggle').checked) {
+        if (sku && !model) {
+          playBeep(480, 220);
+          showToast("⚠️ พบ SKU ใหม่! กรุณากรอกชื่อรุ่นแล้วกด 'เก็บในเครื่อง'", "warn");
+          document.getElementById('model-field').focus();
+          return;
+        }
+        saveToLocal(true);
+      } else {
+        playBeep(880, 100); showToast(`สแกน ${fmt} สำเร็จ!`, "success");
+      }
     }
 
     async function scanFromFile(event) {
@@ -351,15 +432,14 @@
       } else if (numbers.length === 1) {
         const single = numbers[0];
         if (single.length >= 20 && (single.startsWith('99') || single.startsWith('97'))) {
-          sku = single.slice(0, 12);
-          serial = single.slice(12, -2);
+          sku = single.slice(0, 12); serial = single.slice(12, -2);
         } else { sku = single; }
       } else { sku = lines[0] || ""; }
 
       const matchedModel = lookupModelBySku(sku);
       modelField.value = matchedModel; skuField.value = sku; serialField.value = serial;
       if (matchedModel) { statusEl.textContent = `✅ พบชื่อรุ่นจาก SKU: ${matchedModel}`; statusEl.className = "sku-status found"; }
-      else if (sku) { statusEl.textContent = "⚠️ ยังไม่มี SKU นี้ในฐานข้อมูล (พิมพ์ชื่อรุ่นแล้วกดเก็บ ระบบจะจำให้)"; statusEl.className = "sku-status notfound"; }
+      else if (sku) { statusEl.textContent = "⚠️ SKU ใหม่! พิมพ์ชื่อรุ่นแล้วกดบันทึก 1 ครั้ง ระบบจะจำให้ตลอด"; statusEl.className = "sku-status notfound"; }
       else { statusEl.textContent = ""; }
     }
 
@@ -367,6 +447,7 @@
     function saveRecords(r) { localStorage.setItem(STORAGE_KEY, JSON.stringify(r)); renderHistory(); }
 
     function saveToLocal(isAuto = false) {
+      const wc = document.getElementById('wc-field').value.trim(), itemType = document.getElementById('type-field').value;
       const rawText = document.getElementById('output').value.trim(), model = document.getElementById('model-field').value.trim(), sku = document.getElementById('sku-field').value.trim(), serial = document.getElementById('serial-field').value.trim();
       if (!rawText && !model && !sku && !serial) { if (!isAuto) showToast("กรุณาสแกนหรือกรอกข้อมูลก่อนบันทึก", "warn"); return; }
       if (sku && model) saveCustomSkuMapping(sku, model);
@@ -374,36 +455,48 @@
       if (isAuto && records.some(i => (serial && i.serial === serial) || (!serial && i.raw_text === rawText))) {
         playBeep(350, 200); showToast("⚠️ รหัสนี้เคยสแกนบันทึกไว้แล้ว", "warn"); return;
       }
-      records.unshift({ id: Date.now(), timestamp: new Date().toLocaleString('th-TH'), mode: lastFormat || currentMode, model, sku, serial, raw_text: rawText });
+      records.unshift({ id: Date.now(), timestamp: new Date().toLocaleString('th-TH'), mode: lastFormat || currentMode, wc, itemType, model, sku, serial, raw_text: rawText, synced: false });
       saveRecords(records); playBeep(950, 120);
       if (isAuto) showToast(`✅ บันทึกอัตโนมัติแล้ว (${model || sku || serial})`, "success");
       else { showToast("💾 บันทึกลงเครื่องเรียบร้อยแล้ว", "success"); clearInputs(); }
     }
 
     function deleteRecord(id) { saveRecords(getRecords().filter(i => i.id !== id)); showToast("ลบรายการแล้ว", "warn"); }
-    function clearAllRecords() { if (getRecords().length && confirm("ต้องการล้างข้อมูลทั้งหมดหรือไม่?")) { saveRecords([]); lastScanned = ""; showToast("ล้างข้อมูลทั้งหมดแล้ว", "warn"); } }
+    function clearAllRecords() { if (getRecords().length && confirm("ต้องการล้างประวัติทั้งหมดหรือไม่?")) { saveRecords([]); lastScanned = ""; showToast("ล้างประวัติทั้งหมดแล้ว", "warn"); } }
     function esc(s) { return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 
     function renderHistory() {
-      const records = getRecords(), listEl = document.getElementById('history-list');
+      const records = getRecords(), q = (document.getElementById('history-search').value || "").trim().toLowerCase();
+      const filtered = q ? records.filter(i => [i.wc, i.itemType, i.model, i.sku, i.serial].join(" ").toLowerCase().includes(q)) : records;
+      const listEl = document.getElementById('history-list');
       document.getElementById('record-count').innerText = records.length;
-      if (!records.length) { listEl.innerHTML = '<div class="empty-text">ยังไม่มีข้อมูลที่บันทึกไว้</div>'; return; }
-      listEl.innerHTML = records.map(i => `<div class="history-item"><div class="history-info"><div><strong>รุ่น (Model):</strong> ${esc(i.model || "-")}</div><div><strong>SKU:</strong> ${esc(i.sku || "-")}</div><div><strong>Serial:</strong> ${esc(i.serial || "-")}</div><div class="history-time">${esc(i.timestamp)} (${esc(i.mode)})</div></div><button class="btn-del" onclick="deleteRecord(${i.id})">ลบ</button></div>`).join('');
+      if (!filtered.length) { listEl.innerHTML = `<div class="empty-text">${q ? "ไม่พบรายการที่ค้นหา" : "ยังไม่มีข้อมูลที่บันทึกไว้"}</div>`; return; }
+      listEl.innerHTML = filtered.map(i => `
+        <div class="history-item">
+          <div class="history-info">
+            <div><strong>รุ่น:</strong> ${esc(i.model || "-")} <span class="sync-tag ${i.synced ? 'ok' : 'wait'}">${i.synced ? '☁️ ส่งแล้ว' : '⏳ รอส่ง'}</span></div>
+            ${i.wc || i.itemType ? `<div><strong>WC:</strong> ${esc(i.wc || "-")} (${esc(i.itemType || "-")})</div>` : ''}
+            <div><strong>SKU:</strong> ${esc(i.sku || "-")} | <strong>S/N:</strong> ${esc(i.serial || "-")}</div>
+            <div class="history-time">${esc(i.timestamp)} (${esc(i.mode)})</div>
+          </div>
+          <button class="btn-del" onclick="deleteRecord(${i.id})">ลบ</button>
+        </div>`).join('');
     }
 
     function exportCSV() {
       const records = getRecords(); if (!records.length) { showToast("ยังไม่มีข้อมูลสำหรับส่งออก", "warn"); return; }
       const q = (v, txt = false) => { const s = String(v ?? "").replace(/"/g, '""'); return txt && s ? `="${s}"` : `"${s}"`; };
-      const rows = [["วัน-เวลา","รูปแบบ","ชื่อรุ่น (Model)","รหัส SKU","หมายเลขเครื่อง","ข้อมูลดิบ"].join(","),
-        ...records.map(r => [q(r.timestamp), q(r.mode), q(r.model || ""), q(r.sku, true), q(r.serial, true), q((r.raw_text || "").replace(/\r?\n/g, " "))].join(","))];
+      const rows = [["วัน-เวลา","เลข WC","ประเภทเครื่อง","รูปแบบ","ชื่อรุ่น (Model)","รหัส SKU","หมายเลขเครื่อง","สถานะ Sheets","ข้อมูลดิบ"].join(","),
+        ...records.map(r => [q(r.timestamp), q(r.wc || "", true), q(r.itemType || ""), q(r.mode), q(r.model || ""), q(r.sku, true), q(r.serial, true), q(r.synced ? "ส่งแล้ว" : "ยังไม่ส่ง"), q((r.raw_text || "").replace(/\r?\n/g, " "))].join(","))];
       const url = URL.createObjectURL(new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" }));
       const a = document.createElement("a"); a.href = url; a.download = `scanner-data-${new Date().toISOString().slice(0,10)}.csv`; a.click(); URL.revokeObjectURL(url);
     }
 
     function copyResult() {
+      const wc = document.getElementById('wc-field').value, itemType = document.getElementById('type-field').value;
       const raw = document.getElementById('output').value, model = document.getElementById('model-field').value, sku = document.getElementById('sku-field').value, serial = document.getElementById('serial-field').value;
       if (!raw && !model && !sku && !serial) return;
-      navigator.clipboard.writeText(`Model: ${model}\nSKU: ${sku}\nSerial: ${serial}\n\n[Raw Data]:\n${raw}`);
+      navigator.clipboard.writeText(`WC: ${wc} (${itemType})\nModel: ${model}\nSKU: ${sku}\nSerial: ${serial}\n\n[Raw Data]:\n${raw}`);
       showToast("คัดลอกข้อมูลแล้ว", "success");
     }
 
@@ -413,17 +506,46 @@
       document.getElementById('sku-status').textContent = "";
     }
 
+    async function postRecordToSheets(payload) {
+      const res = await fetch(GOOGLE_SHEET_API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ token: API_SECRET_TOKEN, ...payload }) });
+      const result = await res.json();
+      if (result.status !== "success") throw new Error(result.message || "ส่งไม่สำเร็จ");
+    }
+
     async function saveToSheets() {
-      const btn = document.getElementById('btn-save'), rawText = document.getElementById('output').value.trim(), model = document.getElementById('model-field').value.trim(), sku = document.getElementById('sku-field').value.trim(), serial = document.getElementById('serial-field').value.trim();
+      if (GOOGLE_SHEET_API_URL.includes("YOUR_SCRIPT_ID")) { showToast("⚠️ กรุณาใส่ URL ของ Google Apps Script ในโค้ดก่อน", "warn"); return; }
+      const btn = document.getElementById('btn-save'), wc = document.getElementById('wc-field').value.trim(), itemType = document.getElementById('type-field').value;
+      const rawText = document.getElementById('output').value.trim(), model = document.getElementById('model-field').value.trim(), sku = document.getElementById('sku-field').value.trim(), serial = document.getElementById('serial-field').value.trim();
       if (!rawText && !model && !sku && !serial) { showToast("กรุณาสแกนข้อมูลก่อนส่ง", "warn"); return; }
       if (sku && model) saveCustomSkuMapping(sku, model);
       btn.disabled = true; btn.innerText = "กำลังส่ง...";
       try {
-        const res = await fetch(GOOGLE_SHEET_API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ token: API_SECRET_TOKEN, mode: lastFormat || currentMode, model, sku, serial, raw_text: rawText }) });
-        const result = await res.json(); if (result.status !== "success") throw new Error(result.message);
+        await postRecordToSheets({ wc, itemType, mode: lastFormat || currentMode, model, sku, serial, raw_text: rawText });
         showToast("☁️ ส่งเข้า Google Sheets เรียบร้อยแล้ว!", "success"); clearInputs();
       } catch (err) { showToast("เกิดข้อผิดพลาด: " + err.message, "error"); }
-      finally { btn.disabled = false; btn.innerText = "☁️ ส่งเข้า Sheets"; }
+      finally { btn.disabled = false; btn.innerText = "☁️ ส่งรายการนี้"; }
+    }
+
+    async function syncAllToSheets() {
+      if (GOOGLE_SHEET_API_URL.includes("YOUR_SCRIPT_ID")) { showToast("⚠️ กรุณาใส่ URL ของ Google Apps Script ในโค้ดก่อน", "warn"); return; }
+      const records = getRecords(), pending = records.filter(r => !r.synced);
+      if (!pending.length) { showToast("✅ ส่งข้อมูลทั้งหมดขึ้น Sheets ครบแล้ว", "success"); return; }
+      const btn = document.getElementById('btn-sync-all'); btn.disabled = true;
+      let ok = 0;
+      for (let i = 0; i < pending.length; i++) {
+        btn.innerText = `กำลังส่ง ${i + 1}/${pending.length}...`;
+        const r = pending[i];
+        try {
+          await postRecordToSheets({ wc: r.wc || "", itemType: r.itemType || "", mode: r.mode, model: r.model || "", sku: r.sku || "", serial: r.serial || "", raw_text: r.raw_text || "" });
+          r.synced = true; ok++;
+          saveRecords(records);
+        } catch (err) {
+          showToast(`หยุดที่รายการ ${i + 1}: ${err.message}`, "error");
+          break;
+        }
+      }
+      btn.disabled = false; btn.innerText = "☁️ ส่งทั้งหมดขึ้น Sheets";
+      if (ok > 0) showToast(`☁️ อัปโหลดสำเร็จ ${ok}/${pending.length} รายการ`, "success");
     }
 
     window.onload = () => { updateAutoSaveUI(); updateSkuDbCount(); renderHistory(); switchMode('qr'); };
