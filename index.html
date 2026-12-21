@@ -553,24 +553,33 @@
     }
     function delBatch(id) { batchItems = batchItems.filter(x => x.id !== id); renderBatch(); }
     function clearBatch() { if (batchItems.length && confirm("ล้างคิวรูปทั้งหมด?")) { batchItems.forEach(x => URL.revokeObjectURL(x.thumb)); batchItems = []; renderBatch(); } }
-    function renderBatch() {
+     function renderBatch() {
       document.getElementById('batch-count').innerText = batchItems.length;
       const el = document.getElementById('batch-list');
-      if (!batchItems.length) { el.innerHTML = '<div class="empty">ยังไม่มีรูปในคิวตรวจแก้</div>'; return; }
-      el.innerHTML = batchItems.map(i => `
-        <div class="item">
-          <img class="thumb" src="\${i.thumb}" onclick="openImg('\${i.thumb}')">
-          <div class="item-body">
-            <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
-              <span class="tag \${i.mode==='QR'?'t-ok':'t-ocr'}">\${i.mode} • ${esc(i.fileName.slice(0,16))}</span>
-              <button class="btn-del" onclick="delBatch(${i.id})">ลบ</button>
-            </div>
-            <input class="mini" type="text" placeholder="ชื่อรุ่น (Model)" value="\${esc(i.model)}" onchange="updBatch(\${i.id},'model',this.value)">
-            <input class="mini" type="text" placeholder="รหัส SKU" value="\${esc(i.sku)}" onchange="updBatch(\${i.id},'sku',this.value)">
-            <input class="mini" type="text" placeholder="หมายเลขเครื่อง (Serial No.)" value="\${esc(i.serial)}" onchange="updBatch(\${i.id},'serial',this.value)">
-          </div>
-        </div>`).join('');
+      if (!batchItems.length) {
+        el.innerHTML = '<div class="empty">ยังไม่มีรูปในคิวตรวจแก้</div>';
+        return;
+      }
+      el.innerHTML = batchItems.map(function(i) {
+        const tagClass = (i.mode === 'QR') ? 't-ok' : 't-ocr';
+        const shortName = esc((i.fileName || '').slice(0, 16));
+        return (
+          '<div class="item">' +
+            '<img class="thumb" src="' + i.thumb + '" onclick="openImg(\'' + i.thumb + '\')">' +
+            '<div class="item-body">' +
+              '<div style="display:flex;justify-content:space-between;margin-bottom:5px;">' +
+                '<span class="tag ' + tagClass + '">' + esc(i.mode) + ' • ' + shortName + '</span>' +
+                '<button class="btn-del" onclick="delBatch(' + i.id + ')">ลบ</button>' +
+              '</div>' +
+              '<input class="mini" type="text" placeholder="ชื่อรุ่น (Model)" value="' + esc(i.model) + '" onchange="updBatch(' + i.id + ',\'model\',this.value)">' +
+              '<input class="mini" type="text" placeholder="รหัส SKU" value="' + esc(i.sku) + '" onchange="updBatch(' + i.id + ',\'sku\',this.value)">' +
+              '<input class="mini" type="text" placeholder="หมายเลขเครื่อง (Serial No.)" value="' + esc(i.serial) + '" onchange="updBatch(' + i.id + ',\'serial\',this.value)">' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
     }
+
     function commitBatchToHistory() {
       if (!batchItems.length) return toast("ยังไม่มีรายการในคิว", "warn");
       const recs = getRecs();
