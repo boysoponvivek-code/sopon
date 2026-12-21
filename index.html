@@ -353,7 +353,7 @@
       }
     }
 
-    // ⚙️ 6. ฟังก์ชันสกัดข้อมูลสำหรับทั้ง ตู้ และ แอร์ Hitachi (รองรับภาพถ่าย OCR 100%)
+       // ⚙️ 6. ฟังก์ชันสกัดข้อมูล (รองรับเลขเครื่องไม่จำกัดหลักใต้คำว่า หมายเลขเครื่อง / SERIAL NO)
     function processRawText() {
       const rawText = document.getElementById('output').value.trim();
       const skuField = document.getElementById('sku-field');
@@ -365,20 +365,47 @@
         return;
       }
 
-      // --- กรณีที่ 1: การสแกนฉลากแอร์ Hitachi (สแกนจากรูปถ่าย OCR) ---
-      // ตรวจหา Model แอร์ที่มีโครงสร้าง RAC-... หรือ RAS-...
-      const acModelMatch = rawText.match(/RA[CS]-[A-Z0-9]+/i);
-      // ตรวจหาตัวเลข Serial แอร์ที่มีขนาด 10 หลักเป๊ะๆ
-      const acSerialMatch = rawText.match(/\b\d{10}\b/);
+      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
 
-      if (acModelMatch) {
-        // หากพบรหัสรุ่นแอร์ (RAC/RAS) ให้ใส่ข้อมูลทันที
-        skuField.value = acModelMatch[0].toUpperCase(); // ใส่ในช่อง รุ่น / SKU
-        serialField.value = acSerialMatch ? acSerialMatch[0] : ""; // ใส่ในช่องหมายเลขเครื่อง
-        return; // ทำงานเสร็จสิ้น
+      // --- กรณีที่ 1: ฉลากแอร์ / ฉลากที่มีคำว่า หมายเลขเครื่อง หรือ SERIAL NO ---
+      const acModelMatch = rawText.match(/RA[CS]-[A-Z0-9]+/i);
+      const serialLabelIdx = lines.findIndex(line => /หมายเลขเครื่อง|serial\s*no|serial/i.test(line));
+
+      let serialFromLabel = "";
+      if (serialLabelIdx !== -1) {
+        // ค้นหาตัวเลขในบรรทัดถัดไป (เช็กเผื่อ 2 บรรทัดกรณีมีบรรทัดขยะคั่น)
+        for (let i = serialLabelIdx + 1; i <= Math.min(serialLabelIdx + 2, lines.length - 1); i++) {
+          const digits = lines[i].replace(/[^\d]/g, ''); // ดึงเฉพาะตัวเลข ไม่จำกัดจำนวนหลัก
+          if (digits.length > 0) {
+            serialFromLabel = digits;
+            break;
+          }
+        }
       }
 
-      // --- กรณีที่ 2: การสแกนข้อมูลตู้ Hitachi (แบบเดิม) ---
+      if (acModelMatch || serialFromLabel) {
+        // ดึงชื่อรุ่น (หากไม่ใช่ RAC/RAS ให้ลองหาใต้คำว่า MODEL หรือ รุ่น)
+        let model = acModelMatch ? acModelMatch[0].toUpperCase() : "";
+        if (!model) {
+          const modelLabelIdx = lines.findIndex(line => /\bmodel\b|ชื่อรุ่น|รุ่น/i.test(line));
+          if (modelLabelIdx !== -1 && lines[modelLabelIdx + 1]) {
+            model = lines[modelLabelIdx + 1].split(/\s+/)[0];
+          }
+        }
+
+        // หากมีรหัสรุ่นแต่ OCR อ่านคำว่า SERIAL NO ไม่ติด ให้ดึงตัวเลขที่ยาวสุดสำรองไว้
+        let serial = serialFromLabel;
+        if (!serial && acModelMatch) {
+          const fallbackMatch = rawText.match(/\d{6,}/);
+          serial = fallbackMatch ? fallbackMatch[0] : "";
+        }
+
+        skuField.value = model;
+        serialField.value = serial;
+        return;
+      }
+
+      // --- กรณีที่ 2: สแกน QR ตู้ Hitachi และบาร์โค้ดทั่วไป ---
       const numbers = rawText.match(/\d{10,}/g) || [];
       let sku = "";
       let serial = "";
@@ -390,19 +417,18 @@
 
         if (fullCode.startsWith(sku)) {
           let remaining = fullCode.substring(sku.length);
-          // ตัดตัวเลข 2 ตัวท้ายสุดออกเสมอ
           serial = remaining.length > 2 ? remaining.slice(0, -2) : remaining;
         }
       } else if (numbers.length === 1) {
         sku = numbers[0];
       } else {
-        // กรณีบาร์โค้ดผสมตัวอักษรทั่วไป
-        sku = rawText.split(/\r?\n/)[0].trim();
+        sku = lines[0] || "";
       }
 
       skuField.value = sku;
       serialField.value = serial;
     }
+
 
     // 7. จัดการที่เก็บข้อมูลในเครื่อง (LocalStorage) + Auto-Save
     function getRecords() {
