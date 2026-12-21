@@ -353,7 +353,7 @@
       }
     }
 
-       // ⚙️ 6. ฟังก์ชันสกัดข้อมูล (รองรับเลขเครื่องไม่จำกัดหลักใต้คำว่า หมายเลขเครื่อง / SERIAL NO)
+          // ⚙️ 6. ฟังก์ชันสกัดข้อมูล (อัปเกรดระบบตรวจจับและแก้ไขคำเพี้ยน OCR: I/l -> 1, O -> 0)
     function processRawText() {
       const rawText = document.getElementById('output').value.trim();
       const skuField = document.getElementById('sku-field');
@@ -373,9 +373,9 @@
 
       let serialFromLabel = "";
       if (serialLabelIdx !== -1) {
-        // ค้นหาตัวเลขในบรรทัดถัดไป (เช็กเผื่อ 2 บรรทัดกรณีมีบรรทัดขยะคั่น)
+        // ค้นหาตัวเลขในบรรทัดถัดไป (ตรวจสอบเผื่อ 2 บรรทัดกรณีมีบรรทัดขยะคั่น)
         for (let i = serialLabelIdx + 1; i <= Math.min(serialLabelIdx + 2, lines.length - 1); i++) {
-          const digits = lines[i].replace(/[^\d]/g, ''); // ดึงเฉพาะตัวเลข ไม่จำกัดจำนวนหลัก
+          const digits = lines[i].replace(/[^\d]/g, ''); // ดึงเฉพาะตัวเลขล้วน
           if (digits.length > 0) {
             serialFromLabel = digits;
             break;
@@ -384,16 +384,26 @@
       }
 
       if (acModelMatch || serialFromLabel) {
-        // ดึงชื่อรุ่น (หากไม่ใช่ RAC/RAS ให้ลองหาใต้คำว่า MODEL หรือ รุ่น)
+        // ดึงชื่อรุ่นแอร์
         let model = acModelMatch ? acModelMatch[0].toUpperCase() : "";
         if (!model) {
           const modelLabelIdx = lines.findIndex(line => /\bmodel\b|ชื่อรุ่น|รุ่น/i.test(line));
           if (modelLabelIdx !== -1 && lines[modelLabelIdx + 1]) {
-            model = lines[modelLabelIdx + 1].split(/\s+/)[0];
+            model = lines[modelLabelIdx + 1].split(/\s+/)[0].toUpperCase();
           }
         }
 
-        // หากมีรหัสรุ่นแต่ OCR อ่านคำว่า SERIAL NO ไม่ติด ให้ดึงตัวเลขที่ยาวสุดสำรองไว้
+        // 🧠 [Auto-Correction] แก้ไขบั๊ก OCR อ่านเลข 1 เพี้ยนเป็น I หรือ l และเลข 0 เป็น O
+        if (model) {
+          model = model
+            .replace(/I(?=\d)/g, '1')  // I ตามด้วยตัวเลข -> เปลี่ยนเป็น 1 (เช่น PHI3 -> PH13)
+            .replace(/l(?=\d)/g, '1')  // l ตามด้วยตัวเลข -> เปลี่ยนเป็น 1
+            .replace(/(\d)I/g, '$11')  // ตัวเลขตามด้วย I -> เปลี่ยนเป็น 1
+            .replace(/(\d)l/g, '$11')  // ตัวเลขตามด้วย l -> เปลี่ยนเป็น 1
+            .replace(/O(?=\d)/g, '0')  // O ตามด้วยตัวเลข -> เปลี่ยนเป็น 0 (เช่น QH1O -> QH10)
+            .replace(/(\d)O/g, '$10'); // ตัวเลขตามด้วย O -> เปลี่ยนเป็น 0
+        }
+
         let serial = serialFromLabel;
         if (!serial && acModelMatch) {
           const fallbackMatch = rawText.match(/\d{6,}/);
