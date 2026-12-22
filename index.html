@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#1a73e8">
   <meta name="mobile-web-app-capable" content="yes">
-  <title>Smart Scanner v7.0 Pro</title>
+  <title>Smart Scanner v7.1 Final</title>
   <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
@@ -53,7 +53,7 @@
 </head>
 <body>
   <header>
-    <h2>📷 Smart Scanner <span class="badge">v7.0 PRO</span></h2>
+    <h2>📷 Smart Scanner <span class="badge">v7.1 FINAL</span></h2>
     <button class="btn b-dark b-sm" onclick="toggleCfg()">⚙️ Sheets</button>
   </header>
 
@@ -91,7 +91,7 @@
   </div>
 
   <div class="card">
-    <div id="qr-box"><div style="padding:14px;">เปิดกล้องสแกน QR หรือกดถ่ายรูปฉลาก (รองรับฮิตาชิครบ 13 หมวด + Dual-Pass OCR)</div></div>
+    <div id="qr-box"><div style="padding:14px;">เปิดกล้องสแกน QR หรือกดถ่ายรูปฉลาก (รองรับ 172 SKU + 13 หมวดฮิตาชิ)</div></div>
     <div class="row">
       <button id="btn-cam" class="btn b-blue" onclick="toggleCam()">📷 เปิดกล้อง QR</button>
       <button id="btn-fl" class="btn b-fl" onclick="toggleFlash()">🔦 ไฟฉาย: ปิด</button>
@@ -145,7 +145,7 @@
 
   <script>
     var K_REC="smart_scanner_records_v1", K_SKU="smart_scanner_custom_sku_map_v1", K_CFG="smart_scanner_cfg_v4";
-        var SKU_DB={
+    var SKU_DB={
       "7175742600":"BD-D100YFVEM","7175742800":"BD-90XFVEM","7175743000":"BD-100XFVEADM","7175743900":"BD-100YFVEM",
       "7182483450":"TD-90YFE","7188241500":"TD-100XFVEM","8700000854":"R-V409PTH1","8912673600":"PV-X80M",
       "8912683600":"PV-X85M","8913723600":"PV-X100N","8913923600":"RZ-S18MM W","8915053600":"PV-X95N MRE",
@@ -192,7 +192,6 @@
       "990934100283":"WM-P200GX3CGO","990934100284":"WM-P250GX3CGO","990934100285":"WM-P300GX3CGO","990934100286":"WM-P350GX3CGO",
       "990935100016":"DT-P300GXPJ MGN"
     };
-
 
     var HITACHI_PATTERNS=[
       {cat:"เครื่องปรับอากาศ", re:/\b(?:RA[CSK]|RC[IP]|RPI)-?[A-Z0-9]{4,14}\b/i},
@@ -245,8 +244,7 @@
     }
 
     function normalizeForModel(text){
-              return String(s||"").split(/[\s|\[\]\u0E00-\u0E7F:,;\/~–—\-]+/)
-
+      return String(text||"")
         .replace(/[–—_]/g,'-')
         .replace(/\s*-\s*/g,'-')
         .replace(/\bH[5E]S-/gi,'HES-')
@@ -276,7 +274,7 @@
           .replace(/O(?=\d)/g,'0').replace(/(\d)O/g,function(_,d){return d+'0';});
       }
       function isNoiseNum(a){
-        if(/^(?:2134|2553|21342553|1529|2561|1155|2557|1693|2547|2562|2563|2564|2565|2566|2567|220|230|240|50|60|3500|4500|5500|6000)$/.test(a)) return true;
+        if(/^(?:2134|2553|21342553|1529|2561|1155|2557|1693|2547|2562|2563|2564|2565|2566|2567|220|230|240|220230|220240|230240|50|60|3500|4500|5500|6000)$/.test(a)) return true;
         if(/^\d{2,4}(?:V|W|HZ|BTU|KW|KG|MM|CM|ML|L|PA|MPA|IPX\d)$/i.test(a)) return true;
         return false;
       }
@@ -286,7 +284,7 @@
         return /^(?:99|97|91|89|87|71)/.test(a);
       }
       function extractTokens(s){
-        return String(s||"").split(/[\s|\[\]\u0E00-\u0E7F:,;\/]+/).map(function(t){
+        return String(s||"").split(/[\s|\[\]\u0E00-\u0E7F:,;\/~–—\-]+/).map(function(t){
           return t.replace(/[^A-Z0-9]/gi,'').toUpperCase();
         }).filter(function(a){return a.length>=5&&/\d/.test(a)&&!isNoiseNum(a);});
       }
@@ -377,10 +375,10 @@
       }
       qrOn=false; torchOn=false; updFlashUI();
       g('btn-cam').textContent="📷 เปิดกล้อง QR"; g('btn-cam').className="btn b-blue";
-      g('qr-box').innerHTML='<div style="padding:14px;">เปิดกล้องสแกน QR หรือกดถ่ายรูปฉลาก (รองรับฮิตาชิครบ 13 หมวด + Dual-Pass OCR)</div>';
+      g('qr-box').innerHTML='<div style="padding:14px;">เปิดกล้องสแกน QR หรือกดถ่ายรูปฉลาก (รองรับ 172 SKU + 13 หมวดฮิตาชิ)</div>';
     }
 
-        async function toggleCam(){
+    async function toggleCam(){
       if(qrOn){await stopCam();return;}
       var box=g('qr-box'), btn=g('btn-cam');
       if(typeof Html5Qrcode==="undefined"){
@@ -419,7 +417,6 @@
         toast("เปิดกล้องไม่สำเร็จ","err");
       }finally{btn.disabled=false;}
     }
-
 
     function updFlashUI(){var b=g('btn-fl');b.classList.toggle('on',torchOn);b.textContent=torchOn?"🔦 ไฟฉาย: เปิด":"🔦 ไฟฉาย: ปิด";}
     async function toggleFlash(){
