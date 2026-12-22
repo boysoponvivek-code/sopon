@@ -290,8 +290,8 @@
       }
 
       var hitModel=matchHitachiModel(text);
-      var mIdx=lines.findIndex(function(l){return /marketing\s*code|ชื่อรุ่น|รุ่น|\bmodel\b/i.test(l);});
-      var sIdx=lines.findIndex(function(l){return /หมายเลขประจำเครื่อง|หมายเลขเครื่อง|serial\s*no|serial|\bs\/n\b|\bsn\b/i.test(l);});
+           var mIdx=lines.findIndex(function(l){return /marketingcode|ชื่อรุ่น|รุ่น|model/i.test(l.replace(/\s+/g,''));});
+      var sIdx=lines.findIndex(function(l){return /หมายเลขประจำเครื่อง|หมายเลขเครื่อง|serialno|serial|s\/n/i.test(l.replace(/\s+/g,''));});
 
       if(hitModel||mIdx!==-1||sIdx!==-1){
         var model=hitModel?hitModel.model:"", cat=hitModel?hitModel.cat:"";
@@ -319,8 +319,9 @@
         }
 
         var serial="";
-        function pickSerial(str){
-          var tks=extractTokens(str);
+               function pickSerial(str){
+          var cleanStr=fixM(String(str||"").replace(/(\d)\s+(?=\d)/g,'$1'));
+          var tks=extractTokens(cleanStr);
           for(var j=0;j<tks.length;j++){
             var tk=tks[j];
             if(tk===modelClean||tk===skuO||isLikelySku(tk)) continue;
@@ -328,6 +329,7 @@
           }
           return "";
         }
+
         if(sIdx!==-1){
           var afterLbl=lines[sIdx].replace(/.*(?:หมายเลขประจำเครื่อง|หมายเลขเครื่อง|serial\s*no\.?|serial|s\/n|sn)\s*[:\/=\-]?\s*/i,'');
           serial=pickSerial(afterLbl);
@@ -487,8 +489,8 @@
         var r2=await engWorker.recognize(cv1);
         var txt2=(r2&&r2.data&&r2.data.text)?r2.data.text.trim():"";
         if(txt2) txt=txt+"\n--- ENG ---\n"+txt2;
-        if(!parseText(txt).model){
-          pr.textContent="รอบเสริม: สแกนภาพคมชัดสูงพิเศษ...";
+             if(!parseText(txt).model||!parseText(txt).serial){
+         pr.textContent="รอบเสริม: สแกนภาพคมชัดสูงพิเศษ...";
           var cv2=await prepImg(file,true), r3=await engWorker.recognize(cv2);
           var txt3=(r3&&r3.data&&r3.data.text)?r3.data.text.trim():"";
           if(txt3) txt=txt+"\n--- HI-CONTRAST ---\n"+txt3;
