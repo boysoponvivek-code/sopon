@@ -245,7 +245,8 @@
     }
 
     function normalizeForModel(text){
-      return String(text||"")
+              return String(s||"").split(/[\s|\[\]\u0E00-\u0E7F:,;\/~–—\-]+/)
+
         .replace(/[–—_]/g,'-')
         .replace(/\s*-\s*/g,'-')
         .replace(/\bH[5E]S-/gi,'HES-')
