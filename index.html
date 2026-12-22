@@ -308,4 +308,228 @@
       var onOk=function(txt,res){
         var fmt=(res&&res.result&&res.result.format&&res.result.format.formatName)?res.result.format.formatName:"QR";
         onScanned(txt,fmt);
-    
+      };
+      try{
+        qrObj=new Html5Qrcode("qr-box");
+        try{
+          await qrObj.start({facingMode:"environment"},cfg,onOk,function(){});
+        }catch(e1){
+          var cams=await Html5Qrcode.getCameras();
+          if(!cams||!cams.length) throw e1;
+          var back=cams.find(function(c){return /back|rear|environment/i.test(c.label);})||cams[cams.length-1];
+          await qrObj.start(back.id,cfg,onOk,function(){});
+        }
+        qrOn=true; btn.textContent="⏹️ ปิดกล้อง"; btn.className="btn b-red";
+      }catch(e2){
+        var msg=(e2&&e2.message)?e2.message:String(e2);
+        box.innerHTML='<div style="padding:14px;color:#fca5a5;">❌ เปิดกล้องไม่สำเร็จ: '+esc(msg)+'<br>เช็กสิทธิ์กล้องใน Chrome หรือใช้ปุ่มสีเขียว <b>📸 ถ่ายรูป (QR / แอร์)</b> แทนครับ</div>';
+        btn.textContent="📷 เปิดกล้องสแกน"; btn.className="btn b-blue";
+        toast("เปิดกล้องไม่สำเร็จ","err");
+      }finally{
+        btn.disabled=false;
+      }
+    }
+
+    function onScanned(txt,fmt){
+      var now=Date.now(); if(txt===lastCode&&now-lastTs<2500) return;
+      lastCode=txt; lastTs=now;
+      if(isTisi(txt)){beep(380,180);toast("⚠️ ข้าม QR มอก. — ใช้ปุ่ม 📸 ถ่ายรูปฉลากแอร์แทนครับ","warn");return;}
+      lastFmt=fmt; if(navigator.vibrate) navigator.vibrate(80);
+      g('raw').value=txt; applyParsed();
+      if(g('as-chk').checked){
+        var s=g('sku').value.trim(), m=g('model').value.trim();
+        if(s&&!m){beep(480,200);toast("⚠️ SKU ใหม่! กรอกชื่อรุ่นแล้วกดเก็บลงประวัติ","warn");g('model').focus();return;}
+        saveRec(true);
+      } else {beep(880,100);toast("✅ สแกน "+fmt+" สำเร็จ!","ok");}
+    }
+
+    async function startOcrCam(){
+      try{
+        ocrStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});
+        g('vid').srcObject=ocrStream;
+      }catch(e){toast("กล้องสดเปิดไม่ได้ ใช้ปุ่ม 📱 กล้องมือถือ (ชัดสุด) แทนครับ","warn");}
+    }
+
+    function prepImg(src){
+      return new Promise(function(res,rej){
+        function draw(img,w0,h0){
+          var w=w0,h=h0,max=1500;
+          if(w>max||h>max){var r=Math.min(max/w,max/h);w=Math.round(w*r);h=Math.round(h*r);}
+          var cv=document.createElement('canvas');cv.width=w;cv.height=h;
+          var ctx=cv.getContext('2d');ctx.drawImage(img,0,0,w,h);
+          var id=ctx.getImageData(0,0,w,h),d=id.data;
+          for(var i=0;i<d.length;i+=4){var v=.299*d[i]+.587*d[i+1]+.114*d[i+2];v=Math.min(255,Math.max(0,(v-128)*1.35+128));d[i]=d[i+1]=d[i+2]=v;}
+          ctx.putImageData(id,0,0);res(cv);
+        }
+        if(src instanceof HTMLCanvasElement) return draw(src,src.width,src.height);
+        var img=new Image(),u=URL.createObjectURL(src);
+        img.onload=function(){URL.revokeObjectURL(u);draw(img,img.width,img.height);};
+        img.onerror=function(e){URL.revokeObjectURL(u);rej(e);};img.src=u;
+      });
+    }
+
+    async function doOCR(src){
+      var pr=g('prog'); pr.style.display='block';
+      if(!worker){pr.textContent="กำลังโหลดตัวอ่านภาษาไทย+อังกฤษ (ครั้งแรก 5-10 วิ)...";worker=await Tesseract.createWorker('tha+eng');}
+      pr.textContent="กำลังปรับภาพและถอดข้อความ...";
+      var cv=await prepImg(src), r=await worker.recognize(cv);
+      pr.style.display='none';
+      return (r&&r.data&&r.data.text)?r.data.text.trim():"";
+    }
+
+    async function captureLiveOcr(){
+      var v=g('vid'), c=g('cvs'), b=g('btn-cap');
+      if(!v.videoWidth) return toast("กล้องสดยังไม่พร้อม ใช้ปุ่ม 📱 กล้องมือถือ แทนครับ","warn");
+      c.width=v.videoWidth; c.height=v.videoHeight; c.getContext('2d').drawImage(v,0,0);
+      b.disabled=true;
+      try{
+        var txt=await doOCR(c); lastFmt="OCR"; g('raw').value=txt; applyParsed();
+        if(txt&&g('as-chk').checked) saveRec(true); else toast("✅ ถอดข้อความเสร็จแล้ว","ok");
+      }catch(e){toast("ถอดข้อความไม่สำเร็จ","err");}
+      finally{b.disabled=false;g('prog').style.display='none';}
+    }
+
+    async function scanImg(ev,mode){
+      var f=ev.target.files[0]; if(!f) return;
+      var pr=g('prog'); pr.style.display='block'; pr.textContent="กำลังตรวจสอบรูปภาพ...";
+      var txt="", fmt="";
+      try{
+        if(mode==='auto'&&typeof Html5Qrcode!=="undefined"){
+          try{
+            var qrs=new Html5Qrcode("qr-h");
+            var res=await qrs.scanFile(f,false);
+            if(!isTisi(res)){txt=res;fmt="IMG-QR";}
+          }catch(e){}
+        }
+        if(!txt){txt=await doOCR(f);fmt="IMG-OCR";}
+        lastFmt=fmt; g('raw').value=txt; applyParsed();
+        if(txt&&g('as-chk').checked){
+          var s=g('sku').value.trim(), m=g('model').value.trim();
+          if(s&&!m){toast("⚠️ SKU ใหม่! กรอกชื่อรุ่นแล้วกดเก็บลงประวัติ","warn");g('model').focus();}
+          else saveRec(true);
+        } else toast("✅ อ่านรูปสำเร็จ ("+fmt+")","ok");
+      }catch(e){toast("อ่านข้อมูลจากรูปไม่สำเร็จ","err");}
+      finally{pr.style.display='none';ev.target.value="";}
+    }
+
+    function updFlashUI(){['btn-fl1','btn-fl2'].forEach(function(id){var b=g(id);if(b){b.classList.toggle('on',torchOn);b.textContent=torchOn?"🔦 ไฟฉาย: เปิด":"🔦 ไฟฉาย: ปิด";}});}
+    async function toggleFlash(){
+      try{
+        var v=(curTab==='qr')?document.querySelector('#qr-box video'):g('vid');
+        var tr=(v&&v.srcObject)?v.srcObject.getVideoTracks()[0]:null;
+        if(!tr||!tr.getCapabilities||!tr.getCapabilities().torch) return toast("เครื่องนี้ไม่รองรับเปิดไฟฉายผ่านเว็บ","warn");
+        torchOn=!torchOn; await tr.applyConstraints({advanced:[{torch:torchOn}]}); updFlashUI();
+      }catch(e){torchOn=false;updFlashUI();toast("เปิดไฟฉายไม่สำเร็จ","warn");}
+    }
+    function updAsUI(){
+      var on=g('as-chk').checked; g('as-bar').classList.toggle('off',!on);
+      g('as-lbl').textContent=on?"⚡ Auto-Save: เปิด (หยุดรอเมื่อเจอ SKU ใหม่)":"⏸️ Auto-Save: ปิด (กดบันทึกเอง)";
+    }
+
+    function applyParsed(){
+      var p=parseText(g('raw').value);
+      g('model').value=p.model; g('sku').value=p.sku; g('serial').value=p.serial;
+      var st=g('sku-st');
+      if(p.model&&p.sku){st.textContent="✅ พบชื่อรุ่นจาก SKU: "+p.model;st.className="st ok";}
+      else if(p.sku&&!p.model){st.textContent="⚠️ SKU ใหม่! พิมพ์ชื่อรุ่นแล้วกดบันทึก ระบบจะจำให้";st.className="st warn";}
+      else if(p.model){st.textContent="✅ ดึงชื่อรุ่นจากฉลากสำเร็จ";st.className="st ok";}
+      else st.textContent="";
+    }
+    function onSkuTyped(){var m=findModel(g('sku').value);if(m){g('model').value=m;g('sku-st').textContent="✅ พบชื่อรุ่น: "+m;g('sku-st').className="st ok";}}
+
+    function getRecs(){try{return JSON.parse(localStorage.getItem(K_REC))||[];}catch(e){return[];}}
+    function setRecs(r){localStorage.setItem(K_REC,JSON.stringify(r));renderList();}
+    function clearFields(){lastCode="";['raw','model','sku','serial'].forEach(function(id){g(id).value="";});g('sku-st').textContent="";}
+    function saveRec(isAuto){
+      var m=g('model').value.trim(), s=g('sku').value.trim(), sn=g('serial').value.trim(), r=g('raw').value.trim();
+      if(!m&&!s&&!sn&&!r){if(!isAuto)toast("ยังไม่มีข้อมูลให้บันทึก","warn");return;}
+      if(s&&m) learnSku(s,m);
+      var recs=getRecs();
+      if(isAuto&&recs.some(function(i){return(sn&&i.serial===sn)||(!sn&&i.raw_text===r);})){beep(350,180);toast("⚠️ รหัสนี้บันทึกไว้แล้ว","warn");return;}
+      recs.unshift({id:Date.now(),timestamp:new Date().toLocaleString('th-TH'),mode:lastFmt,wc:g('wc').value.trim(),itemType:g('itype').value,model:m,sku:s,serial:sn,raw_text:r,synced:false});
+      setRecs(recs); beep(950,110);
+      toast(isAuto?("✅ บันทึกอัตโนมัติ ("+(m||sn||s)+")"):"💾 บันทึกลงประวัติแล้ว","ok");
+      if(!isAuto) clearFields();
+    }
+    function copyRes(){var m=g('model').value,s=g('sku').value,sn=g('serial').value;if(!m&&!s&&!sn)return;navigator.clipboard.writeText("Model: "+m+"\nSKU: "+s+"\nSerial: "+sn);toast("คัดลอกแล้ว","ok");}
+    function delRec(id){setRecs(getRecs().filter(function(x){return x.id!==id;}));}
+    function clearAll(){if(getRecs().length&&confirm("ล้างประวัติทั้งหมด?")){setRecs([]);lastCode="";toast("ล้างประวัติแล้ว","warn");}}
+
+    function renderList(){
+      var recs=getRecs(), q=(g('q').value||"").trim().toLowerCase();
+      g('cnt').innerText=recs.length; g('scnt').innerText=Object.keys(getMap()).length;
+      var list=q?recs.filter(function(r){return[r.wc,r.itemType,r.model,r.sku,r.serial].join(" ").toLowerCase().indexOf(q)!==-1;}):recs;
+      var el=g('list');
+      if(!list.length){el.innerHTML='<div class="emp">'+(q?"ไม่พบรายการที่ค้นหา":"ยังไม่มีประวัติการสแกน")+'</div>';return;}
+      el.innerHTML=list.map(function(i){
+        return '<div class="item"><div class="ib">'+
+          '<div><strong>รุ่น:</strong> '+esc(i.model||"-")+' <span class="tag '+(i.synced?'t-ok':'t-w')+'">'+(i.synced?'☁️ ส่งแล้ว':'⏳ รอส่ง')+'</span></div>'+
+          (i.wc?'<div><strong>WC:</strong> '+esc(i.wc)+' ('+esc(i.itemType||"-")+')</div>':'')+
+          '<div><strong>SKU:</strong> '+esc(i.sku||"-")+' | <strong>S/N:</strong> '+esc(i.serial||"-")+'</div>'+
+          '<div style="font-size:.72rem;color:#64748b;margin-top:2px;">'+esc(i.timestamp)+' ('+esc(i.mode)+')</div>'+
+          '</div><button class="del" onclick="delRec('+i.id+')">ลบ</button></div>';
+      }).join('');
+    }
+
+    function exportCSV(){
+      var recs=getRecs();if(!recs.length)return toast("ยังไม่มีข้อมูลสำหรับส่งออก","warn");
+      function q(v,t){var s=String(v==null?"":v).replace(/"/g,'""');return(t&&s)?('="'+s+'"'):('"'+s+'"');}
+      var rows=[["วัน-เวลา","เลข WC","ประเภทเครื่อง","รูปแบบ","ชื่อรุ่น (Model)","รหัส SKU","หมายเลขเครื่อง","สถานะ Sheets"].join(",")];
+      recs.forEach(function(r){rows.push([q(r.timestamp),q(r.wc,true),q(r.itemType),q(r.mode),q(r.model),q(r.sku,true),q(r.serial,true),q(r.synced?"ส่งแล้ว":"รอส่ง")].join(","));});
+      var u=URL.createObjectURL(new Blob(["\uFEFF"+rows.join("\n")],{type:"text/csv;charset=utf-8;"}));
+      var a=document.createElement("a");a.href=u;a.download="hitachi-scan-"+new Date().toISOString().slice(0,10)+".csv";a.click();URL.revokeObjectURL(u);
+    }
+    function importSku(ev){
+      var f=ev.target.files[0];if(!f)return;
+      var rd=new FileReader();
+      rd.onload=function(e){
+        var c=JSON.parse(localStorage.getItem(K_SKU)||"{}"),n=0;
+        e.target.result.split(/\r?\n/).forEach(function(l,idx){
+          var p=l.split(',');if(p.length<2)return;
+          var s=p[0].replace(/[^0-9]/g,''),m=p.slice(1).join(',').replace(/^"|"$/g,'').trim();
+          if(idx===0&&!s)return;if(s.length>=6&&m){c[s]=m;n++;}
+        });
+        localStorage.setItem(K_SKU,JSON.stringify(c));renderList();toast("✅ นำเข้า SKU เพิ่ม "+n+" รายการ","ok");
+      };
+      rd.readAsText(f,'UTF-8');ev.target.value="";
+    }
+    function exportSku(){
+      var map=getMap(),keys=Object.keys(map).sort();
+      function q(v,t){var s=String(v==null?"":v).replace(/"/g,'""');return t?('="'+s+'"'):('"'+s+'"');}
+      var rows=["SKU,Model"];keys.forEach(function(k){rows.push(q(k,true)+","+q(map[k]));});
+      var u=URL.createObjectURL(new Blob(["\uFEFF"+rows.join("\n")],{type:"text/csv;charset=utf-8;"}));
+      var a=document.createElement("a");a.href=u;a.download="hitachi-sku-map-"+new Date().toISOString().slice(0,10)+".csv";a.click();URL.revokeObjectURL(u);
+      toast("💾 สำรอง SKU ("+keys.length+" รายการ) แล้ว","ok");
+    }
+
+    async function postSheet(p){
+      var c=getCfg();if(!c.url)throw new Error("กรุณากด ⚙️ Sheets เพื่อใส่ URL ก่อน");
+      p.token=c.token;
+      var res=await fetch(c.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(p)});
+      var d=await res.json();if(d.status!=="success")throw new Error(d.message||"ส่งไม่สำเร็จ");
+    }
+    async function sendOne(){
+      var m=g('model').value.trim(), s=g('sku').value.trim(), sn=g('serial').value.trim(), r=g('raw').value.trim();
+      if(!m&&!s&&!sn&&!r)return toast("ยังไม่มีข้อมูลให้ส่ง","warn");
+      if(s&&m)learnSku(s,m);
+      var b=g('btn-one');b.disabled=true;b.textContent="กำลังส่ง...";
+      try{await postSheet({wc:g('wc').value.trim(),itemType:g('itype').value,mode:lastFmt,model:m,sku:s,serial:sn,raw_text:r});toast("☁️ ส่งเข้า Google Sheets แล้ว","ok");clearFields();}
+      catch(e){toast(e.message,"err");}finally{b.disabled=false;b.textContent="☁️ ส่งรายการนี้";}
+    }
+    async function syncAll(){
+      var recs=getRecs(),p=recs.filter(function(r){return!r.synced;});
+      if(!p.length)return toast("✅ ส่งครบทุกรายการแล้ว","ok");
+      var b=g('btn-all');b.disabled=true;var ok=0;
+      for(var i=0;i<p.length;i++){
+        b.textContent="ส่ง "+(i+1)+"/"+p.length+"...";var r=p[i];
+        try{await postSheet({wc:r.wc||"",itemType:r.itemType||"",mode:r.mode,model:r.model||"",sku:r.sku||"",serial:r.serial||"",raw_text:r.raw_text||""});r.synced=true;ok++;setRecs(recs);}
+        catch(e){toast("หยุดที่รายการ "+(i+1)+": "+e.message,"err");break;}
+      }
+      b.disabled=false;b.textContent="☁️ ส่งทั้งหมดขึ้น Sheets";
+      if(ok>0)toast("☁️ ส่งสำเร็จ "+ok+"/"+p.length+" รายการ","ok");
+    }
+
+    window.onload=function(){updAsUI();renderList();};
+  </script>
+</body>
+</html>
