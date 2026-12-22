@@ -98,11 +98,31 @@
   </div>
 
   <div class="card">
-    <div id="sec-qr">
+       <div id="sec-qr">
       <div id="qr-box" class="cam"><div style="padding:14px;">กดปุ่มเปิดกล้อง หรือใช้ปุ่มถ่ายรูปด้านล่าง</div></div>
       <div class="row">
         <button id="btn-cam" class="btn b-blue" onclick="toggleQrCam()">📷 เปิดกล้องสแกน</button>
         <button id="btn-fl1" class="btn b-fl" onclick="toggleFlash()">🔦 ไฟฉาย: ปิด</button>
+      </div>
+      <div class="row" style="margin-bottom:0;">
+        <label class="btn b-green" style="margin:0;" onclick="stopAllCams()">📸 ถ่ายรูป (QR / แอร์)<input type="file" accept="image/*" capture="environment" style="display:none;" onchange="scanImg(event,'auto')"></label>
+        <label class="btn b-out" style="margin:0;" onclick="stopAllCams()">🖼️ เลือกรูปจากเครื่อง<input type="file" accept="image/*" style="display:none;" onchange="scanImg(event,'auto')"></label>
+      </div>
+    </div>
+
+    <div id="sec-ocr" style="display:none;">
+      <div id="ocr-box" class="cam"><video id="vid" autoplay playsinline muted></video><canvas id="cvs" style="display:none;"></canvas></div>
+      <div class="row">
+        <button id="btn-cap" class="btn b-green" onclick="captureLiveOcr()">📸 ถ่ายจากกล้องสด</button>
+        <button id="btn-fl2" class="btn b-fl" onclick="toggleFlash()">🔦 ไฟฉาย: ปิด</button>
+      </div>
+      <div class="row" style="margin-bottom:0;">
+        <button class="btn b-dark" onclick="startOcrCam()">🔄 เปิดกล้องสดใหม่</button>
+        <label class="btn b-blue" style="margin:0;" onclick="stopAllCams()">📱 กล้องมือถือ (ชัดสุด)<input type="file" accept="image/*" capture="environment" style="display:none;" onchange="scanImg(event,'ocr')"></label>
+        <label class="btn b-out" style="margin:0;" onclick="stopAllCams()">🖼️ เลือกรูปฉลาก<input type="file" accept="image/*" style="display:none;" onchange="scanImg(event,'ocr')"></label>
+      </div>
+    </div>
+
       </div>
       <div class="row" style="margin-bottom:0;">
         <label class="btn b-green" style="margin:0;">📸 ถ่ายรูป (QR / แอร์)<input type="file" accept="image/*" capture="environment" style="display:none;" onchange="scanImg(event,'auto')"></label>
