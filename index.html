@@ -353,7 +353,7 @@
       g('qr-box').innerHTML='<div style="padding:14px;">เปิดกล้องสแกน QR หรือกดถ่ายรูปฉลาก (รองรับฮิตาชิครบ 13 หมวด + Dual-Pass OCR)</div>';
     }
 
-    async function toggleCam(){
+        async function toggleCam(){
       if(qrOn){await stopCam();return;}
       var box=g('qr-box'), btn=g('btn-cam');
       if(typeof Html5Qrcode==="undefined"){
@@ -372,8 +372,13 @@
       };
       try{
         qrObj=new Html5Qrcode("qr-box");
-        try{await qrObj.start({facingMode:{ideal:"environment"}},cfg,onOk,function(){});}
-        catch(e1){
+        try{
+          await qrObj.start({facingMode:"environment"},cfg,onOk,function(){});
+        }catch(e1){
+          try{await qrObj.stop();}catch(e){}
+          try{qrObj.clear();}catch(e){}
+          box.innerHTML="";
+          qrObj=new Html5Qrcode("qr-box");
           var cams=await Html5Qrcode.getCameras();
           if(!cams||!cams.length) throw e1;
           var back=cams.find(function(c){return /back|rear|environment/i.test(c.label);})||cams[0];
@@ -387,6 +392,7 @@
         toast("เปิดกล้องไม่สำเร็จ","err");
       }finally{btn.disabled=false;}
     }
+
 
     function updFlashUI(){var b=g('btn-fl');b.classList.toggle('on',torchOn);b.textContent=torchOn?"🔦 ไฟฉาย: เปิด":"🔦 ไฟฉาย: ปิด";}
     async function toggleFlash(){
