@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#1a73e8">
   <meta name="mobile-web-app-capable" content="yes">
-  <title>Smart Scanner v6.0</title>
+  <title>Smart Scanner v6.1</title>
   <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
@@ -51,7 +51,7 @@
 </head>
 <body>
   <header>
-    <h2>📷 Smart Scanner <span class="badge">v6.0</span></h2>
+    <h2>📷 Smart Scanner <span class="badge">v6.1</span></h2>
     <button class="btn b-dark b-sm" onclick="toggleCfg()">⚙️ Sheets</button>
   </header>
 
@@ -103,7 +103,7 @@
 
   <div class="card">
     <label>ข้อมูลดิบที่อ่านได้:</label>
-    <textarea id="raw" rows="2" placeholder="รอผลการสแกน..." oninput="applyParsed()"></textarea>
+    <textarea id="raw" rows="3" placeholder="รอผลการสแกน..." oninput="applyParsed()"></textarea>
     <div class="parsed">
       <label style="color:#334155;">ชื่อรุ่น (Model)</label>
       <input type="text" id="model" placeholder="ชื่อรุ่นจะแสดงอัตโนมัติ (พิมพ์เพิ่มเพื่อจำรุ่นได้)">
@@ -193,7 +193,7 @@
       try{var c=JSON.parse(localStorage.getItem(K_SKU))||{};if(getMap()[s]!==m){c[s]=m;localStorage.setItem(K_SKU,JSON.stringify(c));g('scnt').innerText=Object.keys(getMap()).length;}}catch(e){}
     }
 
-        function parseText(raw){
+    function parseText(raw){
       var text=String(raw||"").trim(); if(!text) return{model:"",sku:"",serial:""};
       var lines=text.split(/\r?\n/).map(function(l){return l.trim();}).filter(Boolean);
       var skuMap=getMap();
@@ -203,9 +203,7 @@
           .replace(/(\d)[Il]/g,function(_,d){return d+'1';})
           .replace(/O(?=\d)/g,'0').replace(/(\d)O/g,function(_,d){return d+'0';});
       }
-      function isTisNum(a){
-        return /^(?:2134|2553|21342553|1529|2561|1155|2557|220|240|50|60)$/.test(a);
-      }
+      function isTisNum(a){return /^(?:2134|2553|21342553|1529|2561|1155|2557|220|240|50|60)$/.test(a);}
       function isLikelySku(a){
         if(!/^\d{10,13}$/.test(a)) return false;
         if(skuMap[a]) return true;
@@ -214,9 +212,7 @@
       function extractTokens(s){
         return String(s||"").split(/[\s|\[\]\u0E00-\u0E7F:,;\/]+/).map(function(t){
           return t.replace(/[^A-Z0-9]/gi,'').toUpperCase();
-        }).filter(function(a){
-          return a.length>=6 && /\d/.test(a) && !isTisNum(a);
-        });
+        }).filter(function(a){return a.length>=6&&/\d/.test(a)&&!isTisNum(a);});
       }
 
       var acM=text.match(/\bRA[CSK]-[A-Z0-9]{4,}\b/i);
@@ -225,7 +221,6 @@
       var sIdx=lines.findIndex(function(l){return /หมายเลขประจำเครื่อง|หมายเลขเครื่อง|serial\s*no|serial/i.test(l);});
 
       if(acM||hM||mIdx!==-1||sIdx!==-1){
-        // 1) ดึงชื่อรุ่น (Model)
         var model=acM?acM[0].toUpperCase():(hM?hM[0].toUpperCase():"");
         if(!model&&mIdx!==-1){
           function stripL(s){return s.replace(/.*(?:marketing\s*code|แบบรุ่นชุดภายนอกอาคาร|แบบรุ่นชุดภายในอาคาร|รุ่นแบบแยกส่วน|ชื่อรุ่น|รุ่น|model)\s*[:\/=\-]?\s*/i,'').replace(/TIS\s*\d+[\-\d]*/gi,'').replace(/^[\s:\/=\-\.]+|[\s:\/=\-\.\|,]+$/g,'').trim().toUpperCase();}
@@ -237,7 +232,6 @@
         if(model) model=fixM(model);
         var modelClean=model.replace(/[^A-Z0-9]/gi,'');
 
-        // 2) แยกรหัส SKU ออกมาก่อน (เพื่อไม่ให้หลุดไปช่องหมายเลขเครื่อง)
         var skuO="";
         var skuIdx=lines.findIndex(function(l){return /sku\s*no|\bsku\b/i.test(l);});
         if(skuIdx!==-1){
@@ -246,13 +240,11 @@
         }
         if(!skuO){
           for(var k=0;k<lines.length;k++){
-            var tks=extractTokens(lines[k]);
-            var hit=tks.find(isLikelySku);
+            var hit=extractTokens(lines[k]).find(isLikelySku);
             if(hit){skuO=hit;break;}
           }
         }
 
-        // 3) ดึงหมายเลขเครื่อง (ข้ามเลข SKU, ชื่อรุ่น และเลข มอก. เสมอ)
         var serial="";
         function pickSerial(str){
           var tks=extractTokens(str);
@@ -286,14 +278,13 @@
         return{model:model,sku:skuO,serial:serial};
       }
 
-      // โหมด QR ตู้เย็น / บาร์โค้ดทั่วไป
       var nums=text.match(/\d{8,}/g)||[], sku="", ser="";
       var known=Object.keys(skuMap).sort(function(a,b){return b.length-a.length;});
       var longC=nums.find(function(n){return n.length>=18;});
       if(longC){
         var db=known.find(function(k){return longC.startsWith(k);});
         var qr=nums.find(function(n){return n!==longC&&n.length<=13&&longC.startsWith(n);});
-        if(db) sku=db; else if(qr) sku=qr; else sku=(longC.startsWith('99')||longC.startsWith('97'))?longC.slice(0,12):longC.slice(0,10);
+        if(db) sku=db; else if(qr) sku=qr; else sku=/^(?:99|97)/.test(longC)?longC.slice(0,12):longC.slice(0,10);
         var rem=longC.substring(sku.length); ser=rem.length>=12?rem.slice(0,-2):rem;
       } else if(nums.length>=2){
         var db2=nums.find(function(n){return known.indexOf(n)!==-1;});
@@ -302,7 +293,6 @@
       } else if(nums.length===1){sku=nums[0];} else {sku=lines[0]||"";}
       return{model:findModel(sku),sku:sku,serial:ser};
     }
-
 
     async function stopCam(){
       if(qrObj){
