@@ -294,12 +294,17 @@
       return{model:findModel(sku),sku:sku,serial:ser};
     }
 
-    async function stopAllCams(){
-      if(qrObj&&qrOn){try{await qrObj.stop();}catch(e){}}
+       async function stopAllCams(){
+      if(qrObj){
+        if(qrOn){try{await qrObj.stop();}catch(e){}}
+        try{qrObj.clear();}catch(e){}
+        qrObj=null;
+      }
       qrOn=false;
       g('btn-cam').textContent="📷 เปิดกล้องสแกน"; g('btn-cam').className="btn b-blue";
       g('qr-box').innerHTML='<div style="padding:14px;">กดปุ่มเปิดกล้อง หรือใช้ปุ่มถ่ายรูปด้านล่าง</div>';
       if(ocrStream){ocrStream.getTracks().forEach(function(t){t.stop();});ocrStream=null;}
+      var v=g('vid'); if(v) v.srcObject=null;
       torchOn=false; updFlashUI();
     }
 
@@ -324,7 +329,13 @@
         return toast("กรุณาเปิดผ่านแอป Chrome","err");
       }
       btn.disabled=true; btn.textContent="⏳ กำลังเปิดกล้อง..."; box.innerHTML="";
-      var cfg={fps:10,qrbox:{width:230,height:170}};
+      var cfg={
+        fps:10,
+        qrbox:function(w,h){
+          var s=Math.floor(Math.min(w,h)*0.72);
+          return{width:Math.max(150,s),height:Math.max(120,Math.floor(s*0.75))};
+        }
+      };
       var onOk=function(txt,res){
         var fmt=(res&&res.result&&res.result.format&&res.result.format.formatName)?res.result.format.formatName:"QR";
         onScanned(txt,fmt);
@@ -332,17 +343,17 @@
       try{
         qrObj=new Html5Qrcode("qr-box");
         try{
-          await qrObj.start({facingMode:"environment"},cfg,onOk,function(){});
+          await qrObj.start({facingMode:{ideal:"environment"}},cfg,onOk,function(){});
         }catch(e1){
           var cams=await Html5Qrcode.getCameras();
           if(!cams||!cams.length) throw e1;
-          var back=cams.find(function(c){return /back|rear|environment/i.test(c.label);})||cams[cams.length-1];
+          var back=cams.find(function(c){return /back|rear|environment/i.test(c.label);})||cams[0];
           await qrObj.start(back.id,cfg,onOk,function(){});
         }
         qrOn=true; btn.textContent="⏹️ ปิดกล้อง"; btn.className="btn b-red";
       }catch(e2){
         var msg=(e2&&e2.message)?e2.message:String(e2);
-        box.innerHTML='<div style="padding:14px;color:#fca5a5;">❌ เปิดกล้องไม่สำเร็จ: '+esc(msg)+'<br>เช็กสิทธิ์กล้องใน Chrome หรือใช้ปุ่มสีเขียว <b>📸 ถ่ายรูป (QR / แอร์)</b> แทนครับ</div>';
+        box.innerHTML='<div style="padding:14px;color:#fca5a5;">❌ เปิดกล้องไม่สำเร็จ: '+esc(msg)+'<br>ใช้ปุ่มสีเขียว <b>📸 ถ่ายรูป (QR / แอร์)</b> แทนได้เลยครับ</div>';
         btn.textContent="📷 เปิดกล้องสแกน"; btn.className="btn b-blue";
         toast("เปิดกล้องไม่สำเร็จ","err");
       }finally{
@@ -364,10 +375,21 @@
     }
 
     async function startOcrCam(){
+      if(ocrStream){ocrStream.getTracks().forEach(function(t){t.stop();});ocrStream=null;}
+      if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+        return toast("เบราว์เซอร์ไม่รองรับกล้องสด ใช้ปุ่ม 📱 กล้องมือถือ แทนครับ","warn");
+      }
       try{
-        ocrStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});
-        g('vid').srcObject=ocrStream;
-      }catch(e){toast("กล้องสดเปิดไม่ได้ ใช้ปุ่ม 📱 กล้องมือถือ (ชัดสุด) แทนครับ","warn");}
+        try{
+          ocrStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}}});
+        }catch(e1){
+          ocrStream=await navigator.mediaDevices.getUserMedia({video:true});
+        }
+        var v=g('vid'); v.srcObject=ocrStream;
+        try{await v.play();}catch(e){}
+      }catch(e){
+        toast("เปิดกล้องสดไม่ได้ ("+(e.message||e)+") ใช้ปุ่ม 📱 กล้องมือถือ แทนครับ","warn");
+      }
     }
 
     function prepImg(src){
@@ -399,7 +421,7 @@
 
     async function captureLiveOcr(){
       var v=g('vid'), c=g('cvs'), b=g('btn-cap');
-      if(!v.videoWidth) return toast("กล้องสดยังไม่พร้อม ใช้ปุ่ม 📱 กล้องมือถือ แทนครับ","warn");
+      if(!v.videoWidth) return toast("กล้องสดยังไม่พร้อม กด 🔄 เปิดกล้องสดใหม่ หรือใช้ปุ่ม 📱 กล้องมือถือ","warn");
       c.width=v.videoWidth; c.height=v.videoHeight; c.getContext('2d').drawImage(v,0,0);
       b.disabled=true;
       try{
@@ -418,6 +440,7 @@
           try{
             var qrs=new Html5Qrcode("qr-h");
             var res=await qrs.scanFile(f,false);
+            try{qrs.clear();}catch(e){}
             if(!isTisi(res)){txt=res;fmt="IMG-QR";}
           }catch(e){}
         }
@@ -434,17 +457,22 @@
 
     function updFlashUI(){['btn-fl1','btn-fl2'].forEach(function(id){var b=g(id);if(b){b.classList.toggle('on',torchOn);b.textContent=torchOn?"🔦 ไฟฉาย: เปิด":"🔦 ไฟฉาย: ปิด";}});}
     async function toggleFlash(){
+      if(curTab==='qr'&&!qrOn) return toast("⚠️ กรุณากดเปิดกล้องสแกนก่อนเปิดไฟฉาย","warn");
+      if(curTab==='ocr'&&!ocrStream) return toast("⚠️ กรุณากดเปิดกล้องสดก่อนเปิดไฟฉาย","warn");
       try{
-        var v=(curTab==='qr')?document.querySelector('#qr-box video'):g('vid');
-        var tr=(v&&v.srcObject)?v.srcObject.getVideoTracks()[0]:null;
-        if(!tr||!tr.getCapabilities||!tr.getCapabilities().torch) return toast("เครื่องนี้ไม่รองรับเปิดไฟฉายผ่านเว็บ","warn");
-        torchOn=!torchOn; await tr.applyConstraints({advanced:[{torch:torchOn}]}); updFlashUI();
-      }catch(e){torchOn=false;updFlashUI();toast("เปิดไฟฉายไม่สำเร็จ","warn");}
+        var next=!torchOn;
+        if(curTab==='qr'&&qrObj&&qrObj.applyVideoConstraints){
+          await qrObj.applyVideoConstraints({advanced:[{torch:next}]});
+        }else{
+          var v=(curTab==='qr')?document.querySelector('#qr-box video'):g('vid');
+          var tr=(v&&v.srcObject)?v.srcObject.getVideoTracks()[0]:null;
+          if(!tr||!tr.getCapabilities||!tr.getCapabilities().torch) return toast("เครื่องนี้ไม่รองรับเปิดไฟฉายผ่านเว็บ","warn");
+          await tr.applyConstraints({advanced:[{torch:next}]});
+        }
+        torchOn=next; updFlashUI();
+      }catch(e){torchOn=false;updFlashUI();toast("เครื่องนี้ไม่รองรับเปิดไฟฉายผ่านเว็บ","warn");}
     }
-    function updAsUI(){
-      var on=g('as-chk').checked; g('as-bar').classList.toggle('off',!on);
-      g('as-lbl').textContent=on?"⚡ Auto-Save: เปิด (หยุดรอเมื่อเจอ SKU ใหม่)":"⏸️ Auto-Save: ปิด (กดบันทึกเอง)";
-    }
+
 
     function applyParsed(){
       var p=parseText(g('raw').value);
