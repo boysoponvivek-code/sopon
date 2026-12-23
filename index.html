@@ -6,7 +6,7 @@
 <meta name="description" content="Smart Scanner เครื่องมือสแกน QR, บาร์โค้ด และ OCR ฉลากเครื่องใช้ไฟฟ้า Hitachi พร้อมระบบจัดคิว บันทึกประวัติ สำรอง CSV และซิงค์ Google Sheets">
 <meta name="theme-color" content="#1d4ed8">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Smart Scanner v8.0 — Hitachi QR & OCR Queue</title>
+<title>Smart Scanner v8.1 — Hitachi QR & OCR Queue</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231d4ed8'/%3E%3Cpath d='M16 24v-6a2 2 0 0 1 2-2h6M40 16h6a2 2 0 0 1 2 2v6M48 40v6a2 2 0 0 1-2 2h-6M24 48h-6a2 2 0 0 1-2-2v-6' stroke='%23fff' stroke-width='4.5' fill='none' stroke-linecap='round'/%3E%3Crect x='23' y='23' width='18' height='18' rx='3' fill='%23fff' opacity='.9'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -191,7 +191,7 @@ textarea{resize:vertical;min-height:74px;font-size:14.5px;line-height:1.45}
 <div class="wrap">
   <header>
     <div class="brand">
-      <h1>Smart Scanner <span class="ver">v8.0</span></h1>
+      <h1>Smart Scanner <span class="ver">v8.1</span></h1>
     </div>
     <div class="h-actions">
       <button id="btn-cfg" class="cfg-pill" type="button" onclick="toggleCfg()">
@@ -400,7 +400,7 @@ var SKU_DB = {
   "990427100073":"PV-XHW4PCGCTH","990427100092":"PV-XH3PCGCTH","990427100096":"PV-XH4QMBCTH","990427100105":"PV-XHW4QMBCTH",
   "990427100106":"PV-XL2QGGCTH","990629100093":"HES-38G WH","990629100094":"HES-38G BK","990629100095":"HES-48G WH",
   "990629100096":"HES-48G BK","990629100097":"HES-38GS MMW","990629100098":"HES-38GS MMS","990629100099":"HES-48GS MMW",
-  "990629100100":"HES-48GS MMS","990934100198":"WT-P100GX2 MGN","990934100199":"WT-P150GX2 MGN","990934100200":"WT-P200GX2 MGN",
+  "990629100100":"HES-48GS MMS","990934100194":"WM-P300GX2 WH","990934100198":"WT-P100GX2 MGN","990934100199":"WT-P150GX2 MGN","990934100200":"WT-P200GX2 MGN",
   "990934100201":"WT-P250GX2 MGN","990934100202":"WT-P300GX2 MGN","990934100268":"WM-PV750GX2DGROAS","990934100282":"WM-P150GX3CGO",
   "990934100283":"WM-P200GX3CGO","990934100284":"WM-P250GX3CGO","990934100285":"WM-P300GX3CGO","990934100286":"WM-P350GX3CGO",
   "990935100016":"DT-P300GXPJ MGN"
@@ -625,7 +625,10 @@ function normalizeForModel(t){
     .replace(/\bR4([CSK])-/gi, "RA$1-")
     .replace(/\b8D-/gi, "BD-")
     .replace(/\bHR[7T]N/gi, "HRTN")
-    .replace(/\bHR[5S]N/gi, "HRSN");
+    .replace(/\bHR[5S]N/gi, "HRSN")
+    .replace(/\b(WM|WT|DT|TM|IT)-?P(\d{2,4})(?:6X|GK|6K)/gi, function(_, pre, num){ return pre.toUpperCase() + "-P" + num + "GX"; })
+    .replace(/(^|[^A-Z0-9])M-?P(\d{2,4}(?:GX|GP)[A-Z0-9]*)/gi, function(_, sep, rest){ return sep + "WM-P" + rest.toUpperCase(); })
+    .replace(/\b(WM|WT|DT)P(\d{2,4}(?:GX|GP)[A-Z0-9]*)/gi, function(_, pre, rest){ return pre.toUpperCase() + "-P" + rest.toUpperCase(); });
 }
 function fixNumAmbiguity(s){
   /* แทนที่แบบ 1-ต่อ-1 เท่านั้น เพื่อไม่ให้จำนวนหลักหาย (แก้บั๊ก 2024I15678 -> 202415678) */
@@ -756,12 +759,13 @@ function parseText(raw){
     var modelBaseClean = model.split(/\s+/)[0].replace(/[^A-Z0-9]/gi, "").toUpperCase();
     var serial = "";
 
+    function isPartCode(tk){ return /^[12]PP\d{4,}$/i.test(tk); }
     function pickSerial(str){
       var cl = fixNumAmbiguity(String(str || "").replace(/(\d)\s+(?=\d)/g, "$1"));
       var tks = extractTokens(cl);
       for(var j = 0; j < tks.length; j++){
         var tk = tks[j];
-        if(tk === modelClean || tk === modelBaseClean || tk === skuO || isLikelySku(tk)) continue;
+        if(tk === modelClean || tk === modelBaseClean || tk === skuO || isLikelySku(tk) || isPartCode(tk)) continue;
         return tk;
       }
       return "";
@@ -779,8 +783,10 @@ function parseText(raw){
     }
 
     if(!serial){
-      var cleanText = text.replace(/(?:TIS|มอก\.?)\s*\d+[\-\s]*\d*/gi, " ");
-      var tj = fixNumAmbiguity(cleanText.replace(/(\d)\s+(?=\d)/g, "$1"));
+      var cleanText = text
+        .replace(/(?:TIS|มอก\.?)\s*\d+[\-\s]*\d*/gi, " ")
+        .replace(/\b[12]PP[\s._\-]*\d{4,}\b/gi, " ");
+      var tj = fixNumAmbiguity(cleanText.replace(/(\d)[ \t]+(?=\d)/g, "$1"));
       var aS = tj.match(/\b[A-Z]{1,3}\d{5,}[A-Z0-9]{0,8}\b/gi) || [];
       var validA = aS.map(function(x){ return x.toUpperCase(); }).find(function(x){
         return x !== modelClean && x !== modelBaseClean && x !== skuO && !STOP_WORDS.test(x) && !isNoiseNum(x) && !/^(?:TIS|MOK|IPX|SKU|REF)\d+/.test(x);
@@ -1070,55 +1076,99 @@ async function killWorker(w){
     try{ await w.terminate(); }catch(e){}
   }
 }
+function cropCanvas(srcCv, yStartRatio, yEndRatio, scale){
+  var sh = srcCv.height, sw = srcCv.width;
+  var sy = Math.max(0, Math.floor(sh * yStartRatio));
+  var ey = Math.min(sh, Math.ceil(sh * yEndRatio));
+  var ch = Math.max(1, ey - sy);
+  var sc = scale || 1;
+  var cv = document.createElement("canvas");
+  cv.width = Math.max(1, Math.round(sw * sc));
+  cv.height = Math.max(1, Math.round(ch * sc));
+  var ctx = cv.getContext("2d", {willReadFrequently:true});
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(srcCv, 0, sy, sw, ch, 0, 0, cv.width, cv.height);
+  return cv;
+}
+async function setWorkerPsm(w, psm){
+  if(w && w.setParameters){
+    try{ await w.setParameters({tessedit_pageseg_mode: String(psm)}); }catch(e){}
+  }
+}
 async function doOCR(file, prefix, basePct, spanPct, isBatch){
   var p = prefix ? prefix + " " : "";
-  var cv1 = null, cv2 = null;
+  var cv1 = null, cvTop = null, cvBot = null, cv2 = null;
   var candidates = [];
+
+  function addCand(txt){
+    var clean = String(txt || "").trim();
+    if(!clean) return null;
+    var parsed = parseText(clean);
+    candidates.push({txt:clean, parsed:parsed, score:scoreParse(parsed)});
+    return parsed;
+  }
 
   try{
     if(!worker){
       setProg(p + "กำลังโหลดตัวอ่านอังกฤษ+ไทย (ครั้งแรก 5-10 วิ)...", basePct, isBatch);
       worker = await Tesseract.createWorker("eng+tha");
     }
-    setProg(p + "รอบที่ 1/3: ปรับแสงภาพและถอดข้อความฉลาก...", basePct + spanPct * 0.15, isBatch);
+    setProg(p + "รอบที่ 1/4: ปรับแสงภาพและถอดข้อความฉลาก...", basePct + spanPct * 0.12, isBatch);
     cv1 = await prepImg(file, "contrast");
     var r1 = await worker.recognize(cv1);
     var t1 = (r1 && r1.data && r1.data.text) ? r1.data.text.trim() : "";
-    var p1 = parseText(t1);
-    candidates.push({txt:t1, parsed:p1, score:scoreParse(p1)});
+    var p1 = addCand(t1) || parseText("");
 
     if(!p1.model || !p1.serial){
       if(!engWorker){
-        setProg(p + "กำลังโหลดโหมดอังกฤษล้วนเพื่อจับรุ่นแม่นยำ...", basePct + spanPct * 0.35, isBatch);
+        setProg(p + "กำลังโหลดโหมดอังกฤษล้วนเพื่อจับรุ่นแม่นยำ...", basePct + spanPct * 0.28, isBatch);
         engWorker = await Tesseract.createWorker("eng");
       }
-      setProg(p + "รอบที่ 2/3: สแกนด้วยโหมดอังกฤษล้วน...", basePct + spanPct * 0.5, isBatch);
-      var r2 = await engWorker.recognize(cv1);
-      var t2 = (r2 && r2.data && r2.data.text) ? r2.data.text.trim() : "";
-      var p2 = parseText(t2);
-      candidates.push({txt:t2, parsed:p2, score:scoreParse(p2)});
 
-      var combined2 = [t1, t2].filter(Boolean).join("\n");
-      var pc2 = parseText(combined2);
-      candidates.push({txt:combined2, parsed:pc2, score:scoreParse(pc2)});
+      /* รอบที่ 2/4: โหมด Sparse Text (PSM 11) แยกอ่านส่วนหัว (รุ่นในกรอบ) และส่วนท้าย (Serial/SKU)
+         แก้ปัญหา Tesseract ข้ามตัวอักษรใหญ่ในกรอบของฉลากปั๊มน้ำ */
+      setProg(p + "รอบที่ 2/4: สแกนเฉพาะส่วนหัว/ท้ายฉลาก (จับรุ่นในกรอบ)...", basePct + spanPct * 0.44, isBatch);
+      await setWorkerPsm(engWorker, 11);
+      cvTop = cropCanvas(cv1, 0, 0.48, cv1.width < 1100 ? 1.4 : 1);
+      var rTop = await engWorker.recognize(cvTop);
+      var tTop = (rTop && rTop.data && rTop.data.text) ? rTop.data.text.trim() : "";
+      releaseCanvas(cvTop); cvTop = null;
 
-      if((!p2.model || !p2.serial) && (!pc2.model || !pc2.serial)){
-        setProg(p + "รอบที่ 3/3: ปรับคอนทราสต์เฉพาะจุด (ลดเงา/แสงสะท้อน)...", basePct + spanPct * 0.72, isBatch);
-        cv2 = await prepImg(file, "adaptive");
-        var r3 = await engWorker.recognize(cv2);
-        var t3 = (r3 && r3.data && r3.data.text) ? r3.data.text.trim() : "";
-        var p3 = parseText(t3);
-        candidates.push({txt:t3, parsed:p3, score:scoreParse(p3)});
+      cvBot = cropCanvas(cv1, 0.56, 1.0, cv1.width < 1100 ? 1.6 : 1);
+      var rBot = await engWorker.recognize(cvBot);
+      var tBot = (rBot && rBot.data && rBot.data.text) ? rBot.data.text.trim() : "";
+      releaseCanvas(cvBot); cvBot = null;
 
-        var combined3 = [t3, t2, t1].filter(Boolean).join("\n");
-        var pc3 = parseText(combined3);
-        candidates.push({txt:combined3, parsed:pc3, score:scoreParse(pc3)});
+      var tStrips = [tTop, tBot].filter(Boolean).join("\n");
+      var pStrips = addCand(tStrips) || parseText("");
+      var pcStrips = addCand([tTop, tBot, t1].filter(Boolean).join("\n")) || parseText("");
+
+      if((!pStrips.model || !pStrips.serial) && (!pcStrips.model || !pcStrips.serial)){
+        /* รอบที่ 3/4: โหมด Single Block (PSM 6) ทั้งใบ */
+        setProg(p + "รอบที่ 3/4: สแกนทั้งใบโหมดบล็อก...", basePct + spanPct * 0.64, isBatch);
+        await setWorkerPsm(engWorker, 6);
+        var r2 = await engWorker.recognize(cv1);
+        var t2 = (r2 && r2.data && r2.data.text) ? r2.data.text.trim() : "";
+        var p2 = addCand(t2) || parseText("");
+        var pc2 = addCand([tTop, t2, tBot, t1].filter(Boolean).join("\n")) || parseText("");
+
+        if((!p2.model || !p2.serial) && (!pc2.model || !pc2.serial)){
+          /* รอบที่ 4/4: Adaptive Threshold + PSM 11 (ลดเงา/แสงสะท้อน) */
+          setProg(p + "รอบที่ 4/4: ปรับคอนทราสต์เฉพาะจุด (ลดเงา/แสงสะท้อน)...", basePct + spanPct * 0.80, isBatch);
+          cv2 = await prepImg(file, "adaptive");
+          await setWorkerPsm(engWorker, 11);
+          var r3 = await engWorker.recognize(cv2);
+          var t3 = (r3 && r3.data && r3.data.text) ? r3.data.text.trim() : "";
+          addCand(t3);
+          addCand([tTop, t3, tBot, t2, t1].filter(Boolean).join("\n"));
+        }
       }
+      await setWorkerPsm(engWorker, 3);
     }
 
     candidates.sort(function(a, b){ return b.score - a.score; });
     var best = candidates[0] || {txt:"", parsed:parseText(""), score:0};
-    /* คืนผลลัพธ์รอบที่คะแนนดีที่สุด เพื่อไม่ให้ข้อความขยะปะปนใน raw_text */
     return best.txt;
   }catch(err){
     await killWorker(worker);
@@ -1127,8 +1177,9 @@ async function doOCR(file, prefix, basePct, spanPct, isBatch){
     throw err;
   }finally{
     releaseCanvas(cv1);
+    releaseCanvas(cvTop);
+    releaseCanvas(cvBot);
     releaseCanvas(cv2);
-    /* เครื่องแรมน้อย: คืน RAM จาก engWorker ทันทีหลังจบงาน */
     if(navigator.deviceMemory && navigator.deviceMemory <= 3 && engWorker){
       await killWorker(engWorker);
       engWorker = null;
@@ -1161,7 +1212,6 @@ async function tryBarcodeFromSource(file){
       var res = await qrs.scanFile(file, false);
       if(res && !isTisi(res)) return {txt:res, fmt:"IMG-QR"};
     }catch(e){
-      /* Fallback: ย่อภาพขนาดใหญ่ลงก่อนลองอ่าน QR อีกรอบ */
       var cv = null;
       try{
         cv = await loadImageToCanvas(file, 1400);
@@ -1183,7 +1233,22 @@ async function scanOneFile(f, prefix, basePct, spanPct, isBatch){
   var p = prefix ? prefix + " " : "";
   setProg(p + "กำลังตรวจสอบ QR / บาร์โค้ด...", basePct + spanPct * 0.05, isBatch);
   var qrRes = await tryBarcodeFromSource(f);
-  if(qrRes) return qrRes;
+  if(qrRes){
+    var qp = parseText(qrRes.txt);
+    /* ถ้ารหัสบาร์โค้ดจับรุ่นได้แล้วจาก SKU_DB คืนผลทันที แต่ถ้า SKU ยังใหม่ ให้อ่าน OCR เสริมเพื่อดึงชื่อรุ่นบนฉลาก */
+    if(qp.model) return qrRes;
+    var ocrExtra = "";
+    try{ ocrExtra = await doOCR(f, prefix, basePct, spanPct, isBatch); }catch(e){}
+    if(ocrExtra){
+      var op = parseText(ocrExtra);
+      var merged = [];
+      if(op.model) merged.push("MODEL: " + op.model);
+      if(qp.sku || op.sku) merged.push("SKU: " + (qp.sku || op.sku));
+      if(qp.serial || op.serial) merged.push("Serial: " + (qp.serial || op.serial));
+      if(merged.length) return {txt: merged.join("\n") + "\n" + ocrExtra, fmt: qrRes.fmt + "+OCR"};
+    }
+    return qrRes;
+  }
   var txt = await doOCR(f, prefix, basePct, spanPct, isBatch);
   return {txt:txt, fmt:"IMG-OCR"};
 }
