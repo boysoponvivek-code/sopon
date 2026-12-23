@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#1a73e8">
   <meta name="mobile-web-app-capable" content="yes">
-  <title>Smart Scanner v7.1 Final</title>
+  <title>Smart Scanner v7.2 Stable</title>
   <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
@@ -53,7 +53,7 @@
 </head>
 <body>
   <header>
-    <h2>📷 Smart Scanner <span class="badge">v7.1 FINAL</span></h2>
+    <h2>📷 Smart Scanner <span class="badge">v7.2 STABLE</span></h2>
     <button class="btn b-dark b-sm" onclick="toggleCfg()">⚙️ Sheets</button>
   </header>
 
@@ -212,35 +212,38 @@
       {cat:"พัดลม", re:/\b(?:LF|HEF|F)-?[A-Z]\d{1,3}[A-Z0-9]{1,8}\b/i}
     ];
 
-    var qrObj=null, qrOn=false, worker=null, engWorker=null, torchOn=false, lastFmt="QR", lastCode="", lastTs=0, tmr=null;
+    var qrObj=null, qrOn=false, camBusy=false, ocrBusy=false, worker=null, engWorker=null, torchOn=false, lastFmt="QR", lastCode="", lastTs=0, tmr=null;
 
     function g(id){return document.getElementById(id);}
     function esc(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
     function toast(m,c){var t=g('toast');t.textContent=m;t.className="show "+(c||"ok");clearTimeout(tmr);tmr=setTimeout(function(){t.className="";},2800);}
     function beep(f,d){try{var C=window.AudioContext||window.webkitAudioContext;if(!C)return;var ctx=new C(),o=ctx.createOscillator(),gn=ctx.createGain();o.frequency.value=f||900;gn.gain.value=.14;o.connect(gn);gn.connect(ctx.destination);o.start();setTimeout(function(){o.stop();ctx.close();},d||110);}catch(e){}}
     function isTisi(s){return /tisi\.go\.th|appdb\.tisi/i.test(String(s||""));}
+    function lsGet(k,def){try{var v=localStorage.getItem(k);return v?JSON.parse(v):def;}catch(e){return def;}}
+    function lsSet(k,val){try{localStorage.setItem(k,JSON.stringify(val));return true;}catch(e){toast("พื้นที่จัดเก็บในเครื่องเต็ม","err");return false;}}
 
-    function getCfg(){try{return JSON.parse(localStorage.getItem(K_CFG))||{url:"",token:"MY_SECRET_1234"};}catch(e){return{url:"",token:"MY_SECRET_1234"};}}
+    function getCfg(){return lsGet(K_CFG,{url:"",token:"MY_SECRET_1234"});}
     function toggleCfg(){
       var b=g('cfg-box'), show=(b.style.display==='none');
       if(show){var c=getCfg();g('cfg-url').value=c.url||"";g('cfg-token').value=c.token||"MY_SECRET_1234";}
       b.style.display=show?'block':'none';
     }
     function saveCfg(){
-      localStorage.setItem(K_CFG,JSON.stringify({url:g('cfg-url').value.trim(),token:g('cfg-token').value.trim()}));
+      lsSet(K_CFG,{url:g('cfg-url').value.trim(),token:g('cfg-token').value.trim()});
       toggleCfg(); toast("✅ บันทึกการตั้งค่า Sheets แล้ว","ok");
     }
 
     function getMap(){
       var m={}; for(var k in SKU_DB) m[k]=SKU_DB[k];
-      try{var c=JSON.parse(localStorage.getItem(K_SKU))||{};for(var x in c) m[x]=c[x];}catch(e){}
+      var c=lsGet(K_SKU,{}); for(var x in c) m[x]=c[x];
       return m;
     }
     function findModel(sku){return getMap()[String(sku||"").replace(/[^0-9]/g,'')]||"";}
     function learnSku(sku,model){
       var s=String(sku||"").replace(/[^0-9]/g,''), m=String(model||"").trim();
       if(s.length<6||!m) return;
-      try{var c=JSON.parse(localStorage.getItem(K_SKU))||{};if(getMap()[s]!==m){c[s]=m;localStorage.setItem(K_SKU,JSON.stringify(c));g('scnt').innerText=Object.keys(getMap()).length;}}catch(e){}
+      var c=lsGet(K_SKU,{});
+      if(getMap()[s]!==m){c[s]=m;lsSet(K_SKU,c);g('scnt').innerText=Object.keys(getMap()).length;}
     }
 
     function normalizeForModel(text){
@@ -290,7 +293,7 @@
       }
 
       var hitModel=matchHitachiModel(text);
-           var mIdx=lines.findIndex(function(l){return /marketingcode|ชื่อรุ่น|รุ่น|model/i.test(l.replace(/\s+/g,''));});
+      var mIdx=lines.findIndex(function(l){return /marketingcode|ชื่อรุ่น|รุ่น|model/i.test(l.replace(/\s+/g,''));});
       var sIdx=lines.findIndex(function(l){return /หมายเลขประจำเครื่อง|หมายเลขเครื่อง|serialno|serial|s\/n/i.test(l.replace(/\s+/g,''));});
 
       if(hitModel||mIdx!==-1||sIdx!==-1){
@@ -306,7 +309,7 @@
         var modelClean=model.replace(/[^A-Z0-9]/gi,'');
 
         var skuO="";
-        var skuIdx=lines.findIndex(function(l){return /sku\s*no|\bsku\b/i.test(l);});
+        var skuIdx=lines.findIndex(function(l){return /skuno|\bsku\b/i.test(l.replace(/\s+/g,''));});
         if(skuIdx!==-1){
           var mSku=(lines[skuIdx]+" "+(lines[skuIdx+1]||"")).match(/\b\d{8,14}\b/);
           if(mSku) skuO=mSku[0];
@@ -319,7 +322,7 @@
         }
 
         var serial="";
-               function pickSerial(str){
+        function pickSerial(str){
           var cleanStr=fixM(String(str||"").replace(/(\d)\s+(?=\d)/g,'$1'));
           var tks=extractTokens(cleanStr);
           for(var j=0;j<tks.length;j++){
@@ -329,9 +332,8 @@
           }
           return "";
         }
-
         if(sIdx!==-1){
-          var afterLbl=lines[sIdx].replace(/.*(?:หมายเลขประจำเครื่อง|หมายเลขเครื่อง|serial\s*no\.?|serial|s\/n|sn)\s*[:\/=\-]?\s*/i,'');
+          var afterLbl=lines[sIdx].replace(/.*(?:ห\s*ม\s*า\s*ย\s*เ\s*ล\s*ข\s*(?:ป\s*ร\s*ะ\s*จ\s*ำ\s*)?เ\s*ค\s*ร\s*ื\s*่\s*อ\s*ง|serial\s*no\.?|serial|s\/n|sn)\s*[:\/=\-]?\s*/i,'');
           serial=pickSerial(afterLbl);
           if(!serial){
             for(var i=sIdx+1;i<=Math.min(sIdx+6,lines.length-1);i++){
@@ -341,11 +343,12 @@
           }
         }
         if(!serial){
-          var aS=text.match(/\b[A-Z]\d{5,}[A-Z0-9]{3,}\b/gi)||[];
+          var textJoined=fixM(text.replace(/(\d)\s+(?=\d)/g,'$1'));
+          var aS=textJoined.match(/\b[A-Z]\d{5,}[A-Z0-9]{3,}\b/gi)||[];
           var validA=aS.map(function(x){return x.toUpperCase();}).find(function(x){return x!==modelClean&&x!==skuO&&!isNoiseNum(x);});
           if(validA) serial=validA;
           else{
-            var nS=text.match(/\b\d{6,16}\b/g)||[];
+            var nS=textJoined.match(/\b\d{6,16}\b/g)||[];
             serial=nS.find(function(x){return x!==skuO&&!isLikelySku(x)&&!isNoiseNum(x);})||"";
           }
         }
@@ -381,7 +384,8 @@
     }
 
     async function toggleCam(){
-      if(qrOn){await stopCam();return;}
+      if(camBusy) return;
+      if(qrOn){camBusy=true;try{await stopCam();}finally{camBusy=false;}return;}
       var box=g('qr-box'), btn=g('btn-cam');
       if(typeof Html5Qrcode==="undefined"){
         box.innerHTML='<div style="padding:14px;color:#fca5a5;">❌ โหลดระบบกล้องไม่สำเร็จ กรุณารีเฟรชหน้าเว็บ</div>';
@@ -391,7 +395,7 @@
         box.innerHTML='<div style="padding:14px;color:#fca5a5;">❌ กรุณาเปิดลิงก์ผ่านแอป Chrome / Safari โดยตรง</div>';
         return toast("กรุณาเปิดผ่าน Chrome","err");
       }
-      btn.disabled=true; btn.textContent="⏳ กำลังเปิดกล้อง..."; box.innerHTML="";
+      camBusy=true; btn.disabled=true; btn.textContent="⏳ กำลังเปิดกล้อง..."; box.innerHTML="";
       var cfg={fps:10,qrbox:function(w,h){var s=Math.floor(Math.min(w,h)*0.72);return{width:Math.max(150,s),height:Math.max(120,Math.floor(s*0.75))};}};
       var onOk=function(txt,res){
         var fmt=(res&&res.result&&res.result.format&&res.result.format.formatName)?res.result.format.formatName:"QR";
@@ -417,7 +421,7 @@
         box.innerHTML='<div style="padding:14px;color:#fca5a5;">❌ เปิดกล้องไม่ได้: '+esc(msg)+'<br>กดปุ่มสีเขียว <b>📸 ถ่ายรูป (QR / ฉลาก)</b> แทนได้เลยครับ</div>';
         btn.textContent="📷 เปิดกล้อง QR"; btn.className="btn b-blue";
         toast("เปิดกล้องไม่สำเร็จ","err");
-      }finally{btn.disabled=false;}
+      }finally{btn.disabled=false;camBusy=false;}
     }
 
     function updFlashUI(){var b=g('btn-fl');b.classList.toggle('on',torchOn);b.textContent=torchOn?"🔦 ไฟฉาย: เปิด":"🔦 ไฟฉาย: ปิด";}
@@ -478,29 +482,37 @@
 
     async function doOCR(file){
       var pr=g('prog');
-      if(!worker){pr.textContent="กำลังโหลดตัวอ่านอังกฤษ+ไทย (ครั้งแรก 5-10 วิ)...";worker=await Tesseract.createWorker('eng+tha');}
-      pr.textContent="รอบที่ 1/2: ปรับแสงภาพและถอดข้อความฉลาก...";
-      var cv1=await prepImg(file,false), r1=await worker.recognize(cv1);
-      var txt=(r1&&r1.data&&r1.data.text)?r1.data.text.trim():"";
-      var p1=parseText(txt);
-      if(!p1.model||!p1.serial){
-        if(!engWorker){pr.textContent="กำลังโหลดโหมดอังกฤษล้วนเพื่อจับรุ่นแม่นยำ...";engWorker=await Tesseract.createWorker('eng');}
-        pr.textContent="รอบที่ 2/2: สแกนชื่อรุ่นด้วยโหมดอังกฤษล้วน...";
-        var r2=await engWorker.recognize(cv1);
-        var txt2=(r2&&r2.data&&r2.data.text)?r2.data.text.trim():"";
-        if(txt2) txt=txt+"\n--- ENG ---\n"+txt2;
-             if(!parseText(txt).model||!parseText(txt).serial){
-         pr.textContent="รอบเสริม: สแกนภาพคมชัดสูงพิเศษ...";
-          var cv2=await prepImg(file,true), r3=await engWorker.recognize(cv2);
-          var txt3=(r3&&r3.data&&r3.data.text)?r3.data.text.trim():"";
-          if(txt3) txt=txt+"\n--- HI-CONTRAST ---\n"+txt3;
+      try{
+        if(!worker){pr.textContent="กำลังโหลดตัวอ่านอังกฤษ+ไทย (ครั้งแรก 5-10 วิ)...";worker=await Tesseract.createWorker('eng+tha');}
+        pr.textContent="รอบที่ 1/3: ปรับแสงภาพและถอดข้อความฉลาก...";
+        var cv1=await prepImg(file,false), r1=await worker.recognize(cv1);
+        var txt=(r1&&r1.data&&r1.data.text)?r1.data.text.trim():"";
+        var p1=parseText(txt);
+        if(!p1.model||!p1.serial){
+          if(!engWorker){pr.textContent="กำลังโหลดโหมดอังกฤษล้วนเพื่อจับรุ่นแม่นยำ...";engWorker=await Tesseract.createWorker('eng');}
+          pr.textContent="รอบที่ 2/3: สแกนด้วยโหมดอังกฤษล้วน...";
+          var r2=await engWorker.recognize(cv1);
+          var txt2=(r2&&r2.data&&r2.data.text)?r2.data.text.trim():"";
+          if(txt2) txt=txt+"\n--- ENG ---\n"+txt2;
+          var p2=parseText(txt);
+          if(!p2.model||!p2.serial){
+            pr.textContent="รอบที่ 3/3: สแกนภาพคมชัดสูงพิเศษ...";
+            var cv2=await prepImg(file,true), r3=await engWorker.recognize(cv2);
+            var txt3=(r3&&r3.data&&r3.data.text)?r3.data.text.trim():"";
+            if(txt3) txt=txt+"\n--- HI-CONTRAST ---\n"+txt3;
+          }
         }
+        return txt;
+      }catch(err){
+        worker=null; engWorker=null;
+        throw err;
       }
-      return txt;
     }
 
     async function scanImg(ev){
       var f=ev.target.files[0]; if(!f) return;
+      if(ocrBusy){toast("⏳ กรุณารอสักครู่ กำลังประมวลผลรูปก่อนหน้า","warn");ev.target.value="";return;}
+      ocrBusy=true;
       var pr=g('prog'); pr.style.display='block'; pr.textContent="กำลังตรวจสอบรูปภาพ...";
       var txt="", fmt="";
       try{
@@ -518,8 +530,8 @@
           if(s&&!m){toast("⚠️ SKU ใหม่! กรอกชื่อรุ่นแล้วกดเก็บลงประวัติ","warn");g('model').focus();}
           else saveRec(true);
         } else toast("✅ อ่านรูปสำเร็จ ("+fmt+")","ok");
-      }catch(e){toast("อ่านข้อมูลจากรูปไม่สำเร็จ","err");}
-      finally{pr.style.display='none';ev.target.value="";}
+      }catch(e){toast("อ่านข้อมูลจากรูปไม่สำเร็จ กรุณาลองใหม่","err");}
+      finally{pr.style.display='none';ev.target.value="";ocrBusy=false;}
     }
 
     function updAsUI(){
@@ -540,8 +552,8 @@
     }
     function onSkuTyped(){var m=findModel(g('sku').value);if(m){g('model').value=m;g('sku-st').textContent="✅ พบชื่อรุ่น: "+m;g('sku-st').className="st ok";}}
 
-    function getRecs(){try{return JSON.parse(localStorage.getItem(K_REC))||[];}catch(e){return[];}}
-    function setRecs(r){localStorage.setItem(K_REC,JSON.stringify(r));renderList();}
+    function getRecs(){return lsGet(K_REC,[]);}
+    function setRecs(r){if(lsSet(K_REC,r)) renderList();}
     function clearFields(){lastCode="";['raw','model','sku','serial'].forEach(function(id){g(id).value="";});g('sku-st').textContent="";g('conf-badge').textContent="";g('conf-badge').className="";}
     function saveRec(isAuto){
       var m=g('model').value.trim(), s=g('sku').value.trim(), sn=g('serial').value.trim(), r=g('raw').value.trim();
@@ -598,13 +610,13 @@
       var f=ev.target.files[0];if(!f)return;
       var rd=new FileReader();
       rd.onload=function(e){
-        var c=JSON.parse(localStorage.getItem(K_SKU)||"{}"),n=0;
+        var c=lsGet(K_SKU,{}),n=0;
         e.target.result.split(/\r?\n/).forEach(function(l,idx){
           var p=l.split(',');if(p.length<2)return;
           var s=p[0].replace(/[^0-9]/g,''),m=p.slice(1).join(',').replace(/^"|"$/g,'').trim();
           if(idx===0&&!s)return;if(s.length>=6&&m){c[s]=m;n++;}
         });
-        localStorage.setItem(K_SKU,JSON.stringify(c));renderList();toast("✅ นำเข้า SKU เพิ่ม "+n+" รายการ","ok");
+        lsSet(K_SKU,c);renderList();toast("✅ นำเข้า SKU เพิ่ม "+n+" รายการ","ok");
       };
       rd.readAsText(f,'UTF-8');ev.target.value="";
     }
@@ -644,6 +656,7 @@
       if(ok>0)toast("☁️ ส่งสำเร็จ "+ok+"/"+p.length+" รายการ","ok");
     }
 
+    window.addEventListener('beforeunload',function(){if(qrOn&&qrObj){try{qrObj.stop();}catch(e){}}});
     window.onload=function(){updAsUI();renderList();};
   </script>
 </body>
