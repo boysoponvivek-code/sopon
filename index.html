@@ -6,7 +6,7 @@
 <meta name="description" content="Smart Scanner เครื่องมือสแกน QR, บาร์โค้ด และ OCR ฉลากเครื่องใช้ไฟฟ้า Hitachi พร้อมระบบจัดคิว บันทึกประวัติ สำรอง CSV และซิงค์ Google Sheets">
 <meta name="theme-color" content="#1d4ed8">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Smart Scanner v8.2 — Hitachi QR & OCR Queue</title>
+<title>Smart Scanner v8.3 — Hitachi QR & OCR Queue</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231d4ed8'/%3E%3Cpath d='M16 24v-6a2 2 0 0 1 2-2h6M40 16h6a2 2 0 0 1 2 2v6M48 40v6a2 2 0 0 1-2 2h-6M24 48h-6a2 2 0 0 1-2-2v-6' stroke='%23fff' stroke-width='4.5' fill='none' stroke-linecap='round'/%3E%3Crect x='23' y='23' width='18' height='18' rx='3' fill='%23fff' opacity='.9'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -93,7 +93,7 @@ textarea{resize:vertical;min-height:74px;font-size:14.5px;line-height:1.45}
 <body>
 <div class="wrap">
   <header>
-    <div class="brand"><h1>Smart Scanner <span class="ver">v8.2</span></h1></div>
+    <div class="brand"><h1>Smart Scanner <span class="ver">v8.3</span></h1></div>
     <div class="h-actions">
       <button id="btn-cfg" class="cfg-pill" type="button" onclick="toggleCfg()"><span id="cfg-dot" class="dot" aria-hidden="true"></span><span>⚙️ Sheets</span></button>
     </div>
@@ -373,7 +373,14 @@ function parseText(raw){
     if(model&&source!=="sku")model=fixNumAmbiguity(model);
     var modelClean=model.replace(/[^A-Z0-9]/gi,"").toUpperCase(),modelBaseClean=model.split(/\s+/)[0].replace(/[^A-Z0-9]/gi,"").toUpperCase(),serial="";
     function isPartCode(tk){return /^[12]PP\d{4,}$/i.test(tk);}
-    function pickSerial(str){var cl=fixNumAmbiguity(String(str||"").replace(/(\d)\s+(?=\d)/g,"$1")),tks=extractTokens(cl);for(var j=0;j<tks.length;j++){var tk=tks[j];if(tk===modelClean||tk===modelBaseClean||tk===skuO||isLikelySku(tk)||isPartCode(tk))continue;return tk;}return"";}
+    function pickSerial(str){
+      var rawStr=String(str||""),variants=[fixNumAmbiguity(rawStr),fixNumAmbiguity(rawStr.replace(/(\d{2,})[ \t]+(?=\d{2,})/g,"$1"))];
+      for(var v=0;v<variants.length;v++){
+        var tks=extractTokens(variants[v]);
+        for(var j=0;j<tks.length;j++){var tk=tks[j];if(tk===modelClean||tk===modelBaseClean||tk===skuO||isLikelySku(tk)||isPartCode(tk))continue;return tk;}
+      }
+      return"";
+    }
     if(sIdx!==-1){
       var afterLbl=lines[sIdx].replace(/.*(?:ห\s*ม\s*า\s*ย\s*เ\s*ล\s*ข\s*(?:ป\s*ร\s*ะ\s*จ\s*ำ\s*)?เ\s*ค\s*ร\s*ื\s*่\s*อ\s*ง|serial\s*no\.?|serial|s\/n|\bsn\b)\s*[:\/=\-]?\s*/i,"");
       serial=pickSerial(afterLbl);
@@ -381,10 +388,13 @@ function parseText(raw){
     }
     if(!serial){
       var cleanText=text.replace(/(?:TIS|มอก\.?)\s*\d+[-\s]*\d*/gi," ").replace(/\b[12]PP[\s._\-]*\d{4,}\b/gi," ");
-      var tj=fixNumAmbiguity(cleanText.replace(/(\d)[ \t]+(?=\d)/g,"$1")),aS=tj.match(/\b[A-Z]{1,3}\d{5,}[A-Z0-9]{0,8}\b/gi)||[];
-      var validA=aS.map(function(x){return x.toUpperCase();}).find(function(x){return x!==modelClean&&x!==modelBaseClean&&x!==skuO&&!STOP_WORDS.test(x)&&!isNoiseNum(x)&&!/^(?:TIS|MOK|IPX|SKU|REF)\d+/.test(x);});
-      if(validA)serial=validA;
-      else{var nS=tj.match(/\b\d{6,16}\b/g)||[];serial=nS.find(function(x){return x!==skuO&&!isLikelySku(x)&&!isNoiseNum(x);})||"";}
+      var pools=[fixNumAmbiguity(cleanText),fixNumAmbiguity(cleanText.replace(/(\d{2,})[ \t]+(?=\d{2,})/g,"$1"))];
+      for(var pi=0;pi<pools.length&&!serial;pi++){
+        var aS=pools[pi].match(/\b[A-Z]{1,3}\d{5,}[A-Z0-9]{0,8}\b/gi)||[];
+        var validA=aS.map(function(x){return x.toUpperCase();}).find(function(x){return x!==modelClean&&x!==modelBaseClean&&x!==skuO&&!STOP_WORDS.test(x)&&!isNoiseNum(x)&&!/^(?:TIS|MOK|IPX|SKU|REF)\d+/.test(x);});
+        if(validA)serial=validA;
+        else{var nS=pools[pi].match(/\b\d{6,16}\b/g)||[];serial=nS.find(function(x){return x!==skuO&&!isLikelySku(x)&&!isNoiseNum(x);})||"";}
+      }
     }
     return{model:model,sku:skuO,serial:serial,cat:cat,source:source};
   }
@@ -523,7 +533,50 @@ async function doOCR(file,prefix,basePct,spanPct,isBatch){
       await setWorkerPsm(engWorker,3);
     }
     candidates.sort(function(a,b){return b.score-a.score;});
-    return (candidates[0]||{}).txt||"";
+    var best=candidates[0]||{txt:"",parsed:parseText(""),score:0};
+    /* ยืนยัน Serial บนฉลากโลหะรุ่นเก่า (ไม่มีบาร์โค้ด/SKU) ด้วย Adaptive Threshold + ขยาย 2 เท่า (PSM 6) โหวตทีละหลักจากหลายระยะ crop */
+    if(best.parsed&&best.parsed.model&&!best.parsed.sku&&/^\d{7,12}$/.test(best.parsed.serial||"")){
+      var curSer=best.parsed.serial,votes=[curSer],strips=[[0.62,0.85],[0.62,0.88],[0.64,0.84]];
+      try{
+        if(!engWorker)engWorker=await Tesseract.createWorker("eng");
+        if(!cv2)cv2=await prepImg(file,"adaptive");
+        setProg(p+"ตรวจสอบความคมชัดหมายเลขเครื่อง...",basePct+spanPct*0.90,isBatch);
+        await setWorkerPsm(engWorker,6);
+        var scale=cv2.width<1200?2.0:1.3;
+        for(var si=0;si<strips.length;si++){
+          var cvAdpBot=null;
+          try{
+            cvAdpBot=cropCanvas(cv2,strips[si][0],strips[si][1],scale);
+            var rChk=await engWorker.recognize(cvAdpBot);
+            var chkDigits=((rChk&&rChk.data&&rChk.data.text)?rChk.data.text:"").match(/\b\d{7,12}\b/g)||[];
+            for(var di=0;di<chkDigits.length;di++){
+              var d=chkDigits[di];
+              if(d.length!==curSer.length||isNoiseNum(d))continue;
+              var same=0;
+              for(var ci=0;ci<d.length;ci++){if(d[ci]===curSer[ci])same++;}
+              if(same>=Math.ceil(d.length*0.75)){votes.push(d);break;}
+            }
+          }finally{releaseCanvas(cvAdpBot);}
+        }
+        await setWorkerPsm(engWorker,3);
+        if(votes.length>=3){
+          var voted="";
+          for(var pos=0;pos<curSer.length;pos++){
+            var cnt={},bestCh=curSer[pos],bestN=0;
+            for(var vi=0;vi<votes.length;vi++){
+              var ch=votes[vi][pos];
+              cnt[ch]=(cnt[ch]||0)+1;
+              if(cnt[ch]>bestN||(cnt[ch]===bestN&&vi>0&&ch!==curSer[pos]&&bestCh===curSer[pos]&&cnt[ch]>=Math.ceil(votes.length/2))){
+                bestN=cnt[ch];bestCh=ch;
+              }
+            }
+            voted+=bestCh;
+          }
+          if(voted!==curSer)best.txt=best.txt.replace(new RegExp("\\b"+curSer+"\\b","g"),voted);
+        }
+      }catch(e){}
+    }
+    return best.txt||"";
   }catch(err){await killWorker(worker);await killWorker(engWorker);worker=null;engWorker=null;throw err;}
   finally{releaseCanvas(cv1);releaseCanvas(cvTop);releaseCanvas(cvBot);releaseCanvas(cv2);}
 }
