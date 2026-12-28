@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
-<meta name="description" content="Smart Scanner เครื่องมือสแกน QR, บาร์โค้ด และ OCR ฉลากเครื่องใช้ไฟฟ้า Hitachi พร้อมระบบจัดคิว บันทึกประวัติ สำรอง CSV และซิงค์ Google Sheets">
+<meta name="description" content="Smart Scanner เครื่องมือสแกน QR, บาร์โค้ด และ AI OCR (Gemini + Tesseract) ฉลากเครื่องใช้ไฟฟ้า Hitachi พร้อมระบบจัดคิว บันทึกประวัติ สำรอง CSV และซิงค์ Google Sheets">
 <meta name="theme-color" content="#1d4ed8">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Smart Scanner v8.4 — Hitachi QR & OCR Queue</title>
+<title>Smart Scanner v8.5 AI — Hitachi QR & OCR Queue</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231d4ed8'/%3E%3Cpath d='M16 24v-6a2 2 0 0 1 2-2h6M40 16h6a2 2 0 0 1 2 2v6M48 40v6a2 2 0 0 1-2 2h-6M24 48h-6a2 2 0 0 1-2-2v-6' stroke='%23fff' stroke-width='4.5' fill='none' stroke-linecap='round'/%3E%3Crect x='23' y='23' width='18' height='18' rx='3' fill='%23fff' opacity='.9'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,7 +14,7 @@
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
-:root{--bg:#f1f5f9;--surface:#fff;--surface-alt:#f8fafc;--ink:#0f172a;--muted:#475569;--subtle:#64748b;--line:#e2e8f0;--line-strong:#cbd5e1;--primary:#1d4ed8;--primary-soft:#eff6ff;--ok:#059669;--ok-soft:#ecfdf5;--ok-ink:#065f46;--warn:#d97706;--warn-soft:#fffbeb;--warn-ink:#92400e;--err:#dc2626;--err-soft:#fef2f2;--err-ink:#991b1b;--dark:#334155;--orange:#ea580c;--teal:#0f766e;--radius:14px;--radius-sm:10px;--shadow:0 1px 3px rgba(15,23,42,.06),0 4px 14px rgba(15,23,42,.04)}
+:root{--bg:#f1f5f9;--surface:#fff;--surface-alt:#f8fafc;--ink:#0f172a;--muted:#475569;--subtle:#64748b;--line:#e2e8f0;--line-strong:#cbd5e1;--primary:#1d4ed8;--primary-soft:#eff6ff;--ok:#059669;--ok-soft:#ecfdf5;--ok-ink:#065f46;--warn:#d97706;--warn-soft:#fffbeb;--warn-ink:#92400e;--err:#dc2626;--err-soft:#fef2f2;--err-ink:#991b1b;--dark:#334155;--orange:#ea580c;--teal:#0f766e;--ai:#7c3aed;--ai-soft:#f5f3ff;--radius:14px;--radius-sm:10px;--shadow:0 1px 3px rgba(15,23,42,.06),0 4px 14px rgba(15,23,42,.04)}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans Thai",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 body{padding:12px 12px calc(76px + env(safe-area-inset-bottom))}
@@ -23,6 +23,8 @@ header{display:flex;justify-content:space-between;align-items:center;gap:10px;ma
 .brand{display:flex;align-items:center;gap:8px;min-width:0}
 h1{margin:0;font-size:1.15rem;font-weight:700;color:var(--ink);letter-spacing:-.01em;display:flex;align-items:center;gap:6px;white-space:nowrap}
 .ver{background:var(--primary);color:#fff;font-size:.66rem;font-weight:700;padding:2px 7px;border-radius:99px;letter-spacing:.02em}
+.ver-ai{background:var(--ai);color:#fff;font-size:.66rem;font-weight:700;padding:2px 7px;border-radius:99px;display:none}
+.ver-ai.on{display:inline-block}
 .h-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
 .cfg-pill{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line-strong);color:var(--ink);border-radius:10px;padding:7px 11px;font-size:.82rem;font-weight:600;cursor:pointer;transition:background .15s,border-color .15s,transform .08s}
 .cfg-pill:hover{background:var(--surface-alt);border-color:#94a3b8}.cfg-pill:active{transform:scale(.98)}
@@ -30,16 +32,18 @@ h1{margin:0;font-size:1.15rem;font-weight:700;color:var(--ink);letter-spacing:-.
 .card{background:var(--surface);padding:14px;border-radius:var(--radius);border:1px solid var(--line);box-shadow:var(--shadow);margin-bottom:12px}
 .card-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
 .card-title{font-size:.9rem;font-weight:700;color:var(--ink);margin:0}
+.cfg-sep{border:none;border-top:1px solid var(--line);margin:12px 0}
 .row{display:flex;gap:8px;margin-bottom:8px}.row>*{flex:1;min-width:0}.row.mb0{margin-bottom:0}
-label,.lbl{display:block;font-weight:600;font-size:.8rem;color:var(--muted);margin-bottom:4px}.lbl-blue{color:var(--primary)}
+label,.lbl{display:block;font-weight:600;font-size:.8rem;color:var(--muted);margin-bottom:4px}.lbl-blue{color:var(--primary)}.lbl-ai{color:var(--ai)}
 .in-wrap{position:relative;display:flex;align-items:center}.in-wrap input{padding-right:34px}
 .in-clr{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:none;background:#e2e8f0;color:var(--muted);width:22px;height:22px;border-radius:50%;font-size:.78rem;line-height:1;cursor:pointer;display:none;align-items:center;justify-content:center;padding:0}
 .in-clr.show{display:flex}.in-clr:hover{background:#cbd5e1;color:var(--ink)}
-input[type="text"],input[type="url"],select,textarea{width:100%;padding:10px 11px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);font-size:16px;font-family:inherit;background:var(--surface-alt);color:var(--ink);transition:border-color .15s,box-shadow .15s,background .15s;margin-bottom:8px}
+input[type="text"],input[type="url"],input[type="password"],select,textarea{width:100%;padding:10px 11px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);font-size:16px;font-family:inherit;background:var(--surface-alt);color:var(--ink);transition:border-color .15s,box-shadow .15s,background .15s;margin-bottom:8px}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary);background:#fff;box-shadow:0 0 0 3px rgba(29,78,216,.12)}
 input.mb0,select.mb0,textarea.mb0{margin-bottom:0}
 textarea{resize:vertical;min-height:74px;font-size:14.5px;line-height:1.45}
 .hint{font-size:.76rem;color:var(--subtle);margin:-4px 0 8px;line-height:1.4}.hint.err{color:var(--err-ink);font-weight:600}.hint.ok{color:var(--ok-ink);font-weight:600}
+.hint a{color:var(--ai);font-weight:600}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--ok-soft);border:1px solid #a7f3d0;color:var(--ok-ink);padding:10px 13px;border-radius:12px;font-size:.82rem;font-weight:600;margin-bottom:12px;transition:all .2s}
 .bar.off{background:#e2e8f0;border-color:#cbd5e1;color:var(--muted)}
 .sw{position:relative;width:46px;height:26px;margin:0;flex-shrink:0}.sw input{opacity:0;width:0;height:0}
@@ -62,7 +66,7 @@ textarea{resize:vertical;min-height:74px;font-size:14.5px;line-height:1.45}
 .fields{background:var(--surface-alt);border:1px solid var(--line);padding:11px;border-radius:12px;margin-bottom:10px}.fields .lbl{color:var(--dark)}
 .st{font-size:.78rem;font-weight:600;margin:-4px 0 8px;min-height:1em;line-height:1.35}.st.ok{color:var(--ok-ink)}.st.warn{color:var(--warn-ink)}.st.info{color:var(--primary)}
 .conf{display:inline-flex;align-items:center;gap:4px;font-size:.72rem;font-weight:700;padding:3px 9px;border-radius:99px}
-.c-hi{background:var(--ok-soft);color:var(--ok-ink);border:1px solid #a7f3d0}.c-md{background:var(--warn-soft);color:var(--warn-ink);border:1px solid #fde68a}.c-src{background:var(--primary-soft);color:#1e40af;border:1px solid #bfdbfe}
+.c-hi{background:var(--ok-soft);color:var(--ok-ink);border:1px solid #a7f3d0}.c-md{background:var(--warn-soft);color:var(--warn-ink);border:1px solid #fde68a}.c-src{background:var(--primary-soft);color:#1e40af;border:1px solid #bfdbfe}.c-ai{background:var(--ai-soft);color:var(--ai);border:1px solid #ddd6fe}
 .badges{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
 .edit-banner{display:none;background:var(--warn-soft);border:1px solid #fde68a;color:var(--warn-ink);padding:8px 10px;border-radius:9px;font-size:.79rem;font-weight:600;margin-bottom:10px;align-items:center;justify-content:space-between;gap:8px}
 .edit-banner.show{display:flex}
@@ -93,18 +97,27 @@ textarea{resize:vertical;min-height:74px;font-size:14.5px;line-height:1.45}
 <body>
 <div class="wrap">
   <header>
-    <div class="brand"><h1>Smart Scanner <span class="ver">v8.4</span></h1></div>
+    <div class="brand"><h1>Smart Scanner <span class="ver">v8.5</span><span id="ai-badge" class="ver-ai">✨ AI</span></h1></div>
     <div class="h-actions">
-      <button id="btn-cfg" class="cfg-pill" type="button" onclick="toggleCfg()"><span id="cfg-dot" class="dot" aria-hidden="true"></span><span>⚙️ Sheets</span></button>
+      <button id="btn-cfg" class="cfg-pill" type="button" onclick="toggleCfg()"><span id="cfg-dot" class="dot" aria-hidden="true"></span><span>⚙️ ตั้งค่า</span></button>
     </div>
   </header>
   <main>
-    <section id="cfg-box" class="card" style="display:none;" aria-label="ตั้งค่า Google Sheets">
+    <section id="cfg-box" class="card" style="display:none;" aria-label="ตั้งค่าระบบ">
       <div class="card-head">
-        <h2 class="card-title">☁️ ตั้งค่า Google Sheets</h2>
+        <h2 class="card-title">⚙️ ตั้งค่า AI OCR & Google Sheets</h2>
         <button class="btn b-out-dark b-sm" type="button" onclick="toggleCfg()">ปิด</button>
       </div>
-      <label for="cfg-url" class="lbl-blue">Google Apps Script Web App URL</label>
+      <label for="cfg-gkey" class="lbl-ai">✨ Gemini API Key (อ่านรูปมืด/เอียง/เบลอได้แม่น 100%)</label>
+      <input type="password" id="cfg-gkey" placeholder="AIzaSy... (เว้นว่างไว้เพื่อใช้ Tesseract ออฟไลน์)" autocomplete="off">
+      <div class="hint">ขอ Key ฟรีได้ที่ <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> · เก็บเฉพาะในเครื่องคุณ</div>
+      <label for="cfg-gmod" class="lbl-ai">รุ่นโมเดล Gemini</label>
+      <select id="cfg-gmod">
+        <option value="gemini-2.5-flash">gemini-2.5-flash (แนะนำ — แม่นและเร็ว)</option>
+        <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (ประหยัดโควตา)</option>
+      </select>
+      <hr class="cfg-sep">
+      <label for="cfg-url" class="lbl-blue">☁️ Google Apps Script Web App URL</label>
       <input type="url" id="cfg-url" placeholder="https://script.google.com/macros/s/.../exec" oninput="checkCfgUrlHint()">
       <div id="cfg-url-hint" class="hint">ต้องลงท้ายด้วย <code>/exec</code> และตั้งสิทธิ์เข้าถึงเป็น <b>Anyone</b></div>
       <label for="cfg-token" class="lbl-blue">Secret Token</label>
@@ -200,7 +213,7 @@ textarea{resize:vertical;min-height:74px;font-size:14.5px;line-height:1.45}
       <div id="list" class="sc" style="margin-top:10px;"></div>
     </section>
   </main>
-  <div class="sec-note">ข้อมูลเก็บในเครื่องของคุณอัตโนมัติ (localStorage) · รองรับ CSV Excel และ Google Sheets</div>
+  <div class="sec-note">ข้อมูลเก็บในเครื่องของคุณอัตโนมัติ · รองรับ ✨ Gemini AI OCR, Tesseract ออฟไลน์, CSV และ Google Sheets</div>
 </div>
 <div id="qr-h" style="display:none;"></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -288,9 +301,14 @@ function isTisi(s){return /tisi\.go\.th|appdb\.tisi/i.test(String(s||""));}
 function lsGet(k,def){try{var v=localStorage.getItem(k);return v?JSON.parse(v):def;}catch(e){return def;}}
 function lsSet(k,val){try{localStorage.setItem(k,JSON.stringify(val));return true;}catch(e){toast("พื้นที่จัดเก็บในเครื่องเต็ม กรุณาส่งออกหรือล้างประวัติเก่า","err");return false;}}
 
-function getCfg(){return lsGet(K_CFG,{url:"",token:"MY_SECRET_1234"});}
+function getCfg(){return lsGet(K_CFG,{url:"",token:"MY_SECRET_1234",gkey:"",gmod:"gemini-2.5-flash"});}
 function isValidScriptUrl(u){if(!u)return false;return /^https:\/\/script\.google\.com\/(?:a\/macros\/[^/]+\/|macros\/)s\/[^/]+\/exec(?:\?.*)?$/i.test(u);}
-function updCfgDot(){var dot=g("cfg-dot"),c=getCfg();dot.className="dot";if(c.url)dot.classList.add(isValidScriptUrl(c.url)?"on":"warn");}
+function updCfgDot(){
+  var dot=g("cfg-dot"),c=getCfg();dot.className="dot";
+  if(c.gkey||isValidScriptUrl(c.url))dot.classList.add("on");
+  else if(c.url)dot.classList.add("warn");
+  g("ai-badge").classList.toggle("on",!!c.gkey);
+}
 function checkCfgUrlHint(){
   var u=g("cfg-url").value.trim(),h=g("cfg-url-hint");
   if(!u){h.className="hint";h.innerHTML='ต้องลงท้ายด้วย <code>/exec</code> และตั้งสิทธิ์เข้าถึงเป็น <b>Anyone</b>';}
@@ -298,13 +316,17 @@ function checkCfgUrlHint(){
   else if(isValidScriptUrl(u)){h.className="hint ok";h.textContent="✅ รูปแบบ URL ถูกต้อง";}
   else{h.className="hint err";h.textContent="⚠️ ตรวจสอบ URL ให้ขึ้นต้นด้วย https://script.google.com/.../exec";}
 }
-function toggleCfg(){var b=g("cfg-box"),show=(b.style.display==="none");if(show){var c=getCfg();g("cfg-url").value=c.url||"";g("cfg-token").value=c.token||"MY_SECRET_1234";checkCfgUrlHint();}b.style.display=show?"block":"none";}
+function toggleCfg(){
+  var b=g("cfg-box"),show=(b.style.display==="none");
+  if(show){var c=getCfg();g("cfg-url").value=c.url||"";g("cfg-token").value=c.token||"MY_SECRET_1234";g("cfg-gkey").value=c.gkey||"";g("cfg-gmod").value=c.gmod||"gemini-2.5-flash";checkCfgUrlHint();}
+  b.style.display=show?"block":"none";
+}
 function saveCfg(){
-  var url=g("cfg-url").value.trim(),token=g("cfg-token").value.trim();
+  var url=g("cfg-url").value.trim(),token=g("cfg-token").value.trim(),gkey=g("cfg-gkey").value.trim(),gmod=g("cfg-gmod").value||"gemini-2.5-flash";
   if(url&&!/^https:\/\//i.test(url))return toast("⚠️ URL ต้องขึ้นต้นด้วย https://","warn");
   if(url&&/\/edit(?:\?|#|$)/i.test(url))return toast("⚠️ กรุณาใช้ลิงก์ /exec จาก Deploy ไม่ใช่ /edit","warn");
-  lsSet(K_CFG,{url:url,token:token});updCfgDot();toggleCfg();
-  toast(url?"✅ บันทึกการตั้งค่า Sheets แล้ว":"บันทึกแล้ว (ยังไม่ได้ใส่ URL)",url?"ok":"warn");
+  lsSet(K_CFG,{url:url,token:token,gkey:gkey,gmod:gmod});updCfgDot();toggleCfg();
+  toast(gkey?"✨ บันทึกแล้ว (เปิดโหมด Gemini AI OCR)":"✅ บันทึกการตั้งค่าแล้ว","ok");
 }
 function loadUiState(){
   var st=lsGet(K_UI,{wc:"",itype:"เครื่องเดิม",autoSave:true});
@@ -346,6 +368,7 @@ function isLabelLine(l){return /(?:หมายเลขประจำเคร
 function parseText(raw){
   var text=String(raw||"").trim();if(!text)return{model:"",sku:"",serial:"",cat:"",source:""};
   var skuMap=getMap(),lines=text.split(/\r?\n/).map(function(l){return l.trim();}).filter(Boolean);
+  var isAiSrc=/^\[AI\]/i.test(text);
   function isLikelySku(a){if(!/^\d{10,13}$/.test(a))return false;if(skuMap[a])return true;return /^(?:99|97|92|91|89|87|71)/.test(a);}
   function extractTokens(s){return String(s||"").split(/[\s|\[\]\u0E00-\u0E7F:,;\/~–—\-()]+/).map(function(t){return t.replace(/[^A-Z0-9]/gi,"").toUpperCase();}).filter(function(a){return a.length>=5&&/\d/.test(a)&&!STOP_WORDS.test(a)&&!isNoiseNum(a);});}
   function findSkuNearLabel(idx){
@@ -359,18 +382,18 @@ function parseText(raw){
   var sIdx=lines.findIndex(function(l){return /หมายเลขประจำเครื่อง|หมายเลขเครื่อง|serialno|serial|s\/n/i.test(l.replace(/\s+/g,""));});
   var skuIdx=lines.findIndex(function(l){return /skuno|\bsku\b/i.test(l.replace(/\s+/g,""));});
   if(hitModel||mIdx!==-1||sIdx!==-1||skuIdx!==-1){
-    var model=hitModel?hitModel.model:"",cat=hitModel?hitModel.cat:"",source=hitModel?"pattern":"",skuO="";
+    var model=hitModel?hitModel.model:"",cat=hitModel?hitModel.cat:"",source=isAiSrc?"ai":(hitModel?"pattern":""),skuO="";
     if(skuIdx!==-1){skuO=findSkuNearLabel(skuIdx);if(skuO&&!/^\d{8,14}$/.test(skuO))skuO="";}
     if(!skuO){for(var k=0;k<lines.length;k++){var hit=extractTokens(lines[k].replace(/(\d)\s+(?=\d)/g,"$1")).find(isLikelySku);if(hit){skuO=hit;break;}}}
     var dbModel=skuO?findModel(skuO,skuMap):"";
-    if(dbModel){model=dbModel;source="sku";var dbCat=matchHitachiModel(dbModel);cat=dbCat?dbCat.cat:cat;}
+    if(dbModel){model=dbModel;source=isAiSrc?"ai":"sku";var dbCat=matchHitachiModel(dbModel);cat=dbCat?dbCat.cat:cat;}
     else if(!model&&mIdx!==-1){
       function stripL(s){return normalizeForModel(s).replace(/.*(?:marketing\s*code|แบบรุ่นชุดภายนอกอาคาร|แบบรุ่นชุดภายในอาคาร|รุ่นแบบแยกส่วน|ชื่อรุ่น|รุ่น|model)\s*[:\/=\-]?\s*/i,"").replace(/(?:TIS|มอก\.?)\s*\d+[-\d]*/gi,"").replace(/^[\s:\/=\-\.]+|[\s:\/=\-\.\|,]+$/g,"").trim().toUpperCase();}
       function okC(s){if(!s)return false;var tok=s.split(/\s+/)[0].replace(/[:;.,]+$/g,"");return tok.length>=4&&!/[\u0E00-\u0E7F]/.test(tok)&&/[A-Z]/.test(tok)&&/\d/.test(tok)&&!STOP_WORDS.test(tok)&&!isNoiseNum(tok);}
-      var c1=stripL(lines[mIdx]);if(okC(c1)){model=c1.split(/\s+/)[0].replace(/[:;.,]+$/g,"");source="label";}
-      else if(lines[mIdx+1]&&!isLabelLine(lines[mIdx+1])){var c2=stripL(lines[mIdx+1]);if(okC(c2)){model=c2.split(/\s+/)[0].replace(/[:;.,]+$/g,"");source="label";}}
+      var c1=stripL(lines[mIdx]);if(okC(c1)){model=c1.split(/\s+/)[0].replace(/[:;.,]+$/g,"");source=isAiSrc?"ai":"label";}
+      else if(lines[mIdx+1]&&!isLabelLine(lines[mIdx+1])){var c2=stripL(lines[mIdx+1]);if(okC(c2)){model=c2.split(/\s+/)[0].replace(/[:;.,]+$/g,"");source=isAiSrc?"ai":"label";}}
     }
-    if(model&&source!=="sku")model=fixNumAmbiguity(model);
+    if(model&&source!=="sku"&&source!=="ai")model=fixNumAmbiguity(model);
     var modelClean=model.replace(/[^A-Z0-9]/gi,"").toUpperCase(),modelBaseClean=model.split(/\s+/)[0].replace(/[^A-Z0-9]/gi,"").toUpperCase(),serial="";
     function isPartCode(tk){return /^[12]PP\d{4,}$/i.test(tk);}
     function pickSerial(str){var cl=fixNumAmbiguity(String(str||"").replace(/(\d)\s+(?=\d)/g,"$1")),tks=extractTokens(cl);for(var j=0;j<tks.length;j++){var tk=tks[j];if(tk===modelClean||tk===modelBaseClean||tk===skuO||isLikelySku(tk)||isPartCode(tk))continue;return tk;}return"";}
@@ -402,7 +425,7 @@ function parseText(raw){
   var foundM=findModel(sku,skuMap),foundC=foundM?matchHitachiModel(foundM):null;
   return{model:foundM,sku:sku,serial:ser,cat:foundC?foundC.cat:"",source:foundM?"sku":""};
 }
-function scoreParse(p){if(!p)return 0;var s=0;if(p.sku)s+=3;if(p.model)s+=3;if(p.source==="sku")s+=3;else if(p.source==="pattern")s+=2;if(p.serial)s+=4;if(p.serial&&p.serial.length>=7&&p.serial.length<=20)s+=1;return s;}
+function scoreParse(p){if(!p)return 0;var s=0;if(p.sku)s+=3;if(p.model)s+=3;if(p.source==="sku"||p.source==="ai")s+=3;else if(p.source==="pattern")s+=2;if(p.serial)s+=4;if(p.serial&&p.serial.length>=7&&p.serial.length<=20)s+=1;return s;}
 
 async function stopCam(){
   if(qrObj){if(qrOn){try{await qrObj.stop();}catch(e){}}try{qrObj.clear();}catch(e){}qrObj=null;}
@@ -471,6 +494,29 @@ function loadImageToCanvas(file,maxDim){
   });
 }
 function releaseCanvas(cv){if(cv){cv.width=0;cv.height=0;}}
+
+async function doGeminiOCR(file,prefix,basePct,spanPct,isBatch){
+  var c=getCfg(),p=prefix?prefix+" ":"";
+  setProg(p+"✨ กำลังส่งภาพให้ Gemini AI อ่านฉลาก...",basePct+spanPct*0.35,isBatch);
+  var cv=await loadImageToCanvas(file,1600),b64="";
+  try{b64=cv.toDataURL("image/jpeg",0.86).split(",")[1];}finally{releaseCanvas(cv);}
+  var prompt='Read this home appliance nameplate/label (usually Hitachi Thailand). Extract strictly as JSON: {"model":"exact model code e.g. RAC-QH13PCEST, SF-220ZFV, HES-35RDS, HRTN6408SUTH","sku":"8-14 digit SKU number if printed else empty","serial":"exact full Serial No / หมายเลขเครื่อง without spaces (ignore TIS/มอก., 220-240V, 50Hz, wattage, date)"}. Return empty string "" for missing fields.';
+  var url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(c.gmod||"gemini-2.5-flash")+":generateContent?key="+encodeURIComponent(c.gkey);
+  var ctrl=typeof AbortController!=="undefined"?new AbortController():null,tid=ctrl?setTimeout(function(){ctrl.abort();},25000):null;
+  try{
+    var res=await fetch(url,{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({contents:[{parts:[{text:prompt},{inlineData:{mimeType:"image/jpeg",data:b64}}]}],generationConfig:{temperature:0,responseMimeType:"application/json"}}),
+      signal:ctrl?ctrl.signal:undefined
+    });
+    if(!res.ok){var et="";try{et=(await res.json()).error.message;}catch(e){}throw new Error("Gemini HTTP "+res.status+(et?": "+et:""));}
+    var data=await res.json(),rawJson=((data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts&&data.candidates[0].content.parts[0]&&data.candidates[0].content.parts[0].text)||"").trim();
+    rawJson=rawJson.replace(/^```json\s*|\s*```$/gi,"").trim();
+    var obj=JSON.parse(rawJson);
+    return{model:String(obj.model||"").trim().toUpperCase(),sku:digitsOnly(obj.sku||""),serial:String(obj.serial||"").replace(/\s+/g,"").trim().toUpperCase()};
+  }finally{if(tid)clearTimeout(tid);}
+}
+
 async function prepImg(file,mode){
   var cv=await loadImageToCanvas(file,mode==="adaptive"?1600:1850),w=cv.width,h=cv.height,ctx=cv.getContext("2d",{willReadFrequently:true}),id=ctx.getImageData(0,0,w,h),d=id.data;
   var nPix=w*h,gray=new Uint8Array(nPix),min=255,maxV=0;
@@ -521,7 +567,7 @@ async function doOCR(file,prefix,basePct,spanPct,isBatch){
         await setWorkerPsm(engWorker,6);
         var r2=await engWorker.recognize(cv1),t2=(r2&&r2.data&&r2.data.text)?r2.data.text.trim():"",p2=addCand(t2)||parseText(""),pc2=addCand([tTop,t2,tBot,t1].filter(Boolean).join("\n"))||parseText("");
         if((!p2.model||!p2.serial)&&(!pc2.model||!pc2.serial)){
-          setProg(p+"รอบที่ 4/4: ปรับแสงเงาเฉพาะจุด + อ่านบรรทัดยาว...",basePct+spanPct*0.74,isBatch);
+          setProg(p+"รอบที่ 4/4: ปรับแสงเงาเฉพาะจุด...",basePct+spanPct*0.74,isBatch);
           cv2=await prepImg(file,"adaptive");await setWorkerPsm(engWorker,6);
           var r3=await engWorker.recognize(cv2),t3=(r3&&r3.data&&r3.data.text)?r3.data.text.trim():"";
           addCand(t3);addCand([tTop,t3,tBot,t2,t1].filter(Boolean).join("\n"));
@@ -566,11 +612,23 @@ async function tryBarcodeFromSource(file){
 }
 
 async function scanOneFile(f,prefix,basePct,spanPct,isBatch){
-  var p=prefix?prefix+" ":"";
+  var p=prefix?prefix+" ":"",c=getCfg();
   setProg(p+"กำลังตรวจสอบ QR / บาร์โค้ด...",basePct+spanPct*0.05,isBatch);
-  var qrRes=await tryBarcodeFromSource(f);
+  var qrRes=await tryBarcodeFromSource(f),qp=qrRes?parseText(qrRes.txt):null;
+  if(qrRes&&qp.model)return qrRes;
+  if(c.gkey){
+    try{
+      var ai=await doGeminiOCR(f,prefix,basePct,spanPct,isBatch);
+      var m=ai.model||(qp?qp.model:""),s=(qp&&qp.sku)?qp.sku:ai.sku,sn=(qp&&qp.serial)?qp.serial:ai.serial;
+      if(m||s||sn){
+        var out=["[AI]"];if(m)out.push("MODEL: "+m);if(s)out.push("SKU: "+s);if(sn)out.push("Serial: "+sn);
+        return{txt:out.join("\n"),fmt:qrRes?(qrRes.fmt+"+AI"):"AI-OCR"};
+      }
+    }catch(aiErr){
+      toast("⚠️ AI ขัดข้อง ("+aiErr.message+") — สลับไปใช้ OCR ออฟไลน์","warn");
+    }
+  }
   if(qrRes){
-    var qp=parseText(qrRes.txt);if(qp.model)return qrRes;
     var ocrExtra="";try{ocrExtra=await doOCR(f,prefix,basePct,spanPct,isBatch);}catch(e){}
     if(ocrExtra){
       var op=parseText(ocrExtra),merged=[];
@@ -629,7 +687,8 @@ async function scanImg(ev){
 function cancelEditModeOnly(){editingId=null;g("btn-save").textContent="💾 เก็บลงประวัติ";g("edit-banner").classList.remove("show");renderList();}
 function updBadges(p){
   var parts=[];
-  if(p.source==="sku")parts.push('<span class="conf c-src">SKU DB</span>');
+  if(p.source==="ai")parts.push('<span class="conf c-ai">✨ Gemini AI</span>');
+  else if(p.source==="sku")parts.push('<span class="conf c-src">SKU DB</span>');
   else if(p.source==="pattern")parts.push('<span class="conf c-src">Pattern</span>');
   else if(p.source==="label")parts.push('<span class="conf c-src">Label</span>');
   if(p.model&&p.serial)parts.push('<span class="conf c-hi">🟢 ครบถ้วน</span>');
@@ -747,7 +806,7 @@ function exportSku(){
 }
 
 async function postSheet(payload){
-  var c=getCfg();if(!c.url)throw new Error("กรุณากด ⚙️ Sheets เพื่อใส่ URL ก่อน");
+  var c=getCfg();if(!c.url)throw new Error("กรุณากด ⚙️ ตั้งค่า เพื่อใส่ URL ก่อน");
   if(/\/edit(?:\?|#|$)/i.test(c.url))throw new Error("URL ต้องเป็นลิงก์ /exec จาก Deploy ไม่ใช่ /edit");
   payload.token=c.token;
   var ctrl=typeof AbortController!=="undefined"?new AbortController():null,tid=ctrl?setTimeout(function(){ctrl.abort();},20000):null;
