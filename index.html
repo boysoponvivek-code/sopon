@@ -6,7 +6,7 @@
 <meta name="description" content="Smart Scanner v8.6 — สแกน QR, บาร์โค้ด และ AI OCR พร้อมคัดแยกและวิเคราะห์ภาพที่สแกนไม่ผ่าน">
 <meta name="theme-color" content="#1d4ed8">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Smart Scanner v8.6 — Hitachi QR, AI OCR & Diagnostic</title>
+<title>Smart Scanner v8.6 — Hitachi QR, AI OCR &amp; Diagnostic</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231d4ed8'/%3E%3Cpath d='M16 24v-6a2 2 0 0 1 2-2h6M40 16h6a2 2 0 0 1 2 2v6M48 40v6a2 2 0 0 1-2 2h-6M24 48h-6a2 2 0 0 1-2-2v-6' stroke='%23fff' stroke-width='4.5' fill='none' stroke-linecap='round'/%3E%3Crect x='23' y='23' width='18' height='18' rx='3' fill='%23fff' opacity='.9'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,7 +14,17 @@
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
-:root{--bg:#f1f5f9;--surface:#fff;--surface-alt:#f8fafc;--ink:#0f172a;--muted:#475569;--subtle:#64748b;--line:#e2e8f0;--line-strong:#cbd5e1;--primary:#1d4ed8;--primary-soft:#eff6ff;--ok:#059669;--ok-soft:#ecfdf5;--ok-ink:#065f46;--warn:#d97706;--warn-soft:#fffbeb;--warn-ink:#92400e;--err:#dc2626;--err-soft:#fef2f2;--err-ink:#991b1b;--dark:#334155;--orange:#ea580c;--teal:#0f766e;--ai:#7c3aed;--ai-soft:#f5f3ff;--radius:14px;--radius-sm:10px;--shadow:0 1px 3px rgba(15,23,42,.06),0 4px 14px rgba(15,23,42,.04)}
+:root{
+  --bg:#f1f5f9;--surface:#ffffff;--surface-alt:#f8fafc;--ink:#0f172a;
+  --muted:#475569;--subtle:#64748b;--line:#e2e8f0;--line-strong:#cbd5e1;
+  --primary:#1d4ed8;--primary-soft:#eff6ff;
+  --ok:#059669;--ok-soft:#ecfdf5;--ok-ink:#065f46;
+  --warn:#d97706;--warn-soft:#fffbeb;--warn-ink:#92400e;
+  --err:#dc2626;--err-soft:#fef2f2;--err-ink:#991b1b;
+  --dark:#334155;--orange:#ea580c;--teal:#0f766e;--ai:#7c3aed;--ai-soft:#f5f3ff;
+  --radius:14px;--radius-sm:10px;
+  --shadow:0 1px 3px rgba(15,23,42,.06),0 4px 14px rgba(15,23,42,.04);
+}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans Thai",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 body{padding:12px 12px calc(76px + env(safe-area-inset-bottom))}
@@ -23,91 +33,127 @@ header{display:flex;justify-content:space-between;align-items:center;gap:10px;ma
 .brand{display:flex;align-items:center;gap:8px;min-width:0}
 h1{margin:0;font-size:1.15rem;font-weight:700;color:var(--ink);letter-spacing:-.01em;display:flex;align-items:center;gap:6px;white-space:nowrap}
 .ver{background:var(--primary);color:#fff;font-size:.66rem;font-weight:700;padding:2px 7px;border-radius:99px}
-.ver-ai{background:var(--ai);color:#fff;font-size:.66rem;font-weight:700;padding:2px 7px;border-radius:99px;display:none}.ver-ai.on{display:inline-block}
-.cfg-pill{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line-strong);color:var(--ink);border-radius:10px;padding:7px 11px;font-size:.82rem;font-weight:600;cursor:pointer}
-.dot{width:8px;height:8px;border-radius:50%;background:#94a3b8;flex-shrink:0}.dot.on{background:var(--ok)}.dot.warn{background:var(--warn)}
+.ver-ai{background:var(--ai);color:#fff;font-size:.66rem;font-weight:700;padding:2px 7px;border-radius:99px;display:none}
+.ver-ai.on{display:inline-block}
+.cfg-pill{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line-strong);color:var(--ink);border-radius:10px;padding:7px 11px;font-size:.82rem;font-weight:600;cursor:pointer;transition:background .15s,border-color .15s,transform .08s}
+.cfg-pill:hover{background:var(--surface-alt);border-color:#94a3b8}
+.cfg-pill:active{transform:scale(.98)}
+.dot{width:8px;height:8px;border-radius:50%;background:#94a3b8;flex-shrink:0}
+.dot.on{background:var(--ok)}.dot.warn{background:var(--warn)}
 .card{background:var(--surface);padding:14px;border-radius:var(--radius);border:1px solid var(--line);box-shadow:var(--shadow);margin-bottom:12px}
 .card-fail{border-color:#fca5a5;background:#fffafa}
 .card-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
 .card-title{font-size:.9rem;font-weight:700;color:var(--ink);margin:0}
 .cfg-sep{border:none;border-top:1px solid var(--line);margin:12px 0}
 .row{display:flex;gap:8px;margin-bottom:8px}.row>*{flex:1;min-width:0}.row.mb0{margin-bottom:0}
-label,.lbl{display:block;font-weight:600;font-size:.8rem;color:var(--muted);margin-bottom:4px}.lbl-blue{color:var(--primary)}.lbl-ai{color:var(--ai)}
+label,.lbl{display:block;font-weight:600;font-size:.8rem;color:var(--muted);margin-bottom:4px}
+.lbl-blue{color:var(--primary)}.lbl-ai{color:var(--ai)}
 .in-wrap{position:relative;display:flex;align-items:center}.in-wrap input{padding-right:34px}
-.in-clr{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:none;background:#e2e8f0;color:var(--muted);width:22px;height:22px;border-radius:50%;font-size:.78rem;cursor:pointer;display:none;align-items:center;justify-content:center;padding:0}.in-clr.show{display:flex}
-input[type="text"],input[type="url"],input[type="password"],select,textarea{width:100%;padding:10px 11px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);font-size:16px;font-family:inherit;background:var(--surface-alt);color:var(--ink);margin-bottom:8px}
+.in-clr{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:none;background:#e2e8f0;color:var(--muted);width:22px;height:22px;border-radius:50%;font-size:.78rem;line-height:1;cursor:pointer;display:none;align-items:center;justify-content:center;padding:0}
+.in-clr.show{display:flex}.in-clr:hover{background:#cbd5e1;color:var(--ink)}
+input[type="text"],input[type="url"],input[type="password"],select,textarea{width:100%;padding:10px 11px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);font-size:16px;font-family:inherit;background:var(--surface-alt);color:var(--ink);transition:border-color .15s,box-shadow .15s,background .15s;margin-bottom:8px}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary);background:#fff;box-shadow:0 0 0 3px rgba(29,78,216,.12)}
 input.mb0,select.mb0,textarea.mb0{margin-bottom:0}
 textarea{resize:vertical;min-height:74px;font-size:14.5px;line-height:1.45}
-.hint{font-size:.76rem;color:var(--subtle);margin:-4px 0 8px;line-height:1.4}.hint.err{color:var(--err-ink);font-weight:600}.hint.ok{color:var(--ok-ink);font-weight:600}.hint a{color:var(--ai);font-weight:600}
-.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--ok-soft);border:1px solid #a7f3d0;color:var(--ok-ink);padding:10px 13px;border-radius:12px;font-size:.82rem;font-weight:600;margin-bottom:12px}
+.hint{font-size:.76rem;color:var(--subtle);margin:-4px 0 8px;line-height:1.4}
+.hint.err{color:var(--err-ink);font-weight:600}.hint.ok{color:var(--ok-ink);font-weight:600}
+.hint a{color:var(--ai);font-weight:600}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--ok-soft);border:1px solid #a7f3d0;color:var(--ok-ink);padding:10px 13px;border-radius:12px;font-size:.82rem;font-weight:600;margin-bottom:12px;transition:all .2s}
 .bar.off{background:#e2e8f0;border-color:#cbd5e1;color:var(--muted)}
 .sw{position:relative;width:46px;height:26px;margin:0;flex-shrink:0}.sw input{opacity:0;width:0;height:0}
 .sl{position:absolute;inset:0;background:#94a3b8;border-radius:26px;transition:.2s;cursor:pointer}
-.sl:before{content:"";position:absolute;width:20px;height:20px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.2s}
+.sl:before{content:"";position:absolute;width:20px;height:20px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
 .sw input:checked+.sl{background:var(--ok)}.sw input:checked+.sl:before{transform:translateX(20px)}
 #qr-box{background:#0f172a;border-radius:12px;overflow:hidden;margin-bottom:10px;min-height:58px;color:#cbd5e1;text-align:center;font-size:.84rem;display:flex;align-items:center;justify-content:center;flex-direction:column}
-#qr-box video{width:100%!important;display:block}.qr-idle{padding:16px 12px;line-height:1.45;color:#cbd5e1}
-.btn{padding:11px 10px;min-height:44px;border:none;border-radius:var(--radius-sm);font-size:.85rem;font-weight:600;font-family:inherit;cursor:pointer;color:#fff;text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:5px;width:100%;line-height:1.2}
-.btn:disabled{opacity:.55;cursor:not-allowed}
+#qr-box video{width:100%!important;display:block}
+.qr-idle{padding:16px 12px;line-height:1.45;color:#cbd5e1}
+.btn{padding:11px 10px;min-height:44px;border:none;border-radius:var(--radius-sm);font-size:.85rem;font-weight:600;font-family:inherit;cursor:pointer;color:#fff;text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:5px;width:100%;transition:filter .12s,transform .08s,opacity .15s;line-height:1.2}
+.btn:hover:not(:disabled){filter:brightness(.95)}.btn:active:not(:disabled){transform:scale(.98)}.btn:disabled{opacity:.55;cursor:not-allowed}
 .b-blue{background:var(--primary)}.b-green{background:var(--ok)}.b-dark{background:var(--dark)}.b-orange{background:var(--orange)}.b-teal{background:var(--teal)}.b-red{background:var(--err)}
 .b-danger-soft{background:var(--err-soft);color:var(--err-ink);border:1px solid #fecaca}
-.b-out{background:#fff;border:1px solid var(--primary);color:var(--primary)}.b-out-dark{background:#fff;border:1px solid var(--line-strong);color:var(--ink)}
+.b-out{background:#fff;border:1px solid var(--primary);color:var(--primary)}
+.b-out-dark{background:#fff;border:1px solid var(--line-strong);color:var(--ink)}
 .b-fl{background:#fff;border:1px solid #f59e0b;color:#b45309}.b-fl.on{background:#f59e0b;color:#fff}
 .b-sm{padding:6px 10px;min-height:32px;font-size:.77rem;width:auto}
 #prog{display:none;background:var(--primary-soft);border:1px solid #bfdbfe;color:#1e3a8a;padding:10px;border-radius:10px;font-size:.82rem;font-weight:600;margin-top:10px;line-height:1.45}
 .prog-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .prog-track{height:6px;background:#dbeafe;border-radius:99px;overflow:hidden;margin-top:7px}
 .prog-fill{height:100%;width:0%;background:var(--primary);border-radius:99px;transition:width .25s ease}
-.fields{background:var(--surface-alt);border:1px solid var(--line);padding:11px;border-radius:12px;margin-bottom:10px}.fields .lbl{color:var(--dark)}
-.st{font-size:.78rem;font-weight:600;margin:-4px 0 8px;min-height:1em;line-height:1.35}.st.ok{color:var(--ok-ink)}.st.warn{color:var(--warn-ink)}.st.info{color:var(--primary)}
+.fields{background:var(--surface-alt);border:1px solid var(--line);padding:11px;border-radius:12px;margin-bottom:10px}
+.fields .lbl{color:var(--dark)}
+.st{font-size:.78rem;font-weight:600;margin:-4px 0 8px;min-height:1em;line-height:1.35}
+.st.ok{color:var(--ok-ink)}.st.warn{color:var(--warn-ink)}.st.info{color:var(--primary)}
 .conf{display:inline-flex;align-items:center;gap:4px;font-size:.72rem;font-weight:700;padding:3px 9px;border-radius:99px}
-.c-hi{background:var(--ok-soft);color:var(--ok-ink);border:1px solid #a7f3d0}.c-md{background:var(--warn-soft);color:var(--warn-ink);border:1px solid #fde68a}.c-src{background:var(--primary-soft);color:#1e40af;border:1px solid #bfdbfe}.c-ai{background:var(--ai-soft);color:var(--ai);border:1px solid #ddd6fe}
+.c-hi{background:var(--ok-soft);color:var(--ok-ink);border:1px solid #a7f3d0}
+.c-md{background:var(--warn-soft);color:var(--warn-ink);border:1px solid #fde68a}
+.c-src{background:var(--primary-soft);color:#1e40af;border:1px solid #bfdbfe}
+.c-ai{background:var(--ai-soft);color:var(--ai);border:1px solid #ddd6fe}
 .badges{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
-.edit-banner{display:none;background:var(--warn-soft);border:1px solid #fde68a;color:var(--warn-ink);padding:8px 10px;border-radius:9px;font-size:.79rem;font-weight:600;margin-bottom:10px;align-items:center;justify-content:space-between;gap:8px}.edit-banner.show{display:flex}
+.edit-banner{display:none;background:var(--warn-soft);border:1px solid #fde68a;color:var(--warn-ink);padding:8px 10px;border-radius:9px;font-size:.79rem;font-weight:600;margin-bottom:10px;align-items:center;justify-content:space-between;gap:8px}
+.edit-banner.show{display:flex}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
-.stat-btn{border:1px solid var(--line);background:var(--surface-alt);border-radius:10px;padding:7px 4px;text-align:center;cursor:pointer;font-family:inherit}
-.stat-btn .n{display:block;font-size:1rem;font-weight:700;color:var(--ink);line-height:1.15}.stat-btn .t{display:block;font-size:.69rem;font-weight:600;color:var(--subtle);margin-top:2px}
-.stat-btn.active{background:var(--primary-soft);border-color:#93c5fd}.stat-btn.active .n,.stat-btn.active .t{color:var(--primary)}
+.stat-btn{border:1px solid var(--line);background:var(--surface-alt);border-radius:10px;padding:7px 4px;text-align:center;cursor:pointer;font-family:inherit;transition:all .15s}
+.stat-btn .n{display:block;font-size:1rem;font-weight:700;color:var(--ink);line-height:1.15}
+.stat-btn .t{display:block;font-size:.69rem;font-weight:600;color:var(--subtle);margin-top:2px}
+.stat-btn.active{background:var(--primary-soft);border-color:#93c5fd}
+.stat-btn.active .n,.stat-btn.active .t{color:var(--primary)}
 .stat-btn.warn .n{color:var(--warn-ink)}.stat-btn.ok .n{color:var(--ok-ink)}
-.sync-bar{display:none;background:var(--primary-soft);border:1px solid #bfdbfe;color:#1e3a8a;padding:8px 10px;border-radius:10px;font-size:.8rem;font-weight:600;margin-bottom:8px;align-items:center;justify-content:space-between;gap:8px}.sync-bar.show{display:flex}
+.sync-bar{display:none;background:var(--primary-soft);border:1px solid #bfdbfe;color:#1e3a8a;padding:8px 10px;border-radius:10px;font-size:.8rem;font-weight:600;margin-bottom:8px;align-items:center;justify-content:space-between;gap:8px}
+.sync-bar.show{display:flex}
 .sc{max-height:360px;overflow-y:auto;padding-right:2px}
-.item{border:1px solid var(--line);border-radius:11px;padding:10px;margin-bottom:8px;background:var(--surface-alt);display:flex;gap:10px;align-items:flex-start;font-size:.84rem}
-.item.editing{border-color:var(--warn);background:var(--warn-soft)}.item.no-model{border-color:#fcd34d;background:#fffdf5}
-.ib{flex:1;min-width:0;word-break:break-word}.ib-top{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-bottom:3px}
-.model-name{font-weight:700;color:var(--ink);font-size:.9rem}.ib-meta{font-size:.79rem;color:var(--muted);line-height:1.45}.ib-meta strong{color:var(--ink);font-weight:600}
-.ib-time{font-size:.71rem;color:var(--subtle);margin-top:3px}.acts{display:flex;flex-direction:column;gap:5px;flex-shrink:0}
+.item{border:1px solid var(--line);border-radius:11px;padding:10px;margin-bottom:8px;background:var(--surface-alt);display:flex;gap:10px;align-items:flex-start;font-size:.84rem;transition:border-color .15s,background .15s}
+.item.editing{border-color:var(--warn);background:var(--warn-soft)}
+.item.no-model{border-color:#fcd34d;background:#fffdf5}
+.ib{flex:1;min-width:0;word-break:break-word}
+.ib-top{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-bottom:3px}
+.model-name{font-weight:700;color:var(--ink);font-size:.9rem}
+.ib-meta{font-size:.79rem;color:var(--muted);line-height:1.45}
+.ib-meta strong{color:var(--ink);font-weight:600}
+.ib-time{font-size:.71rem;color:var(--subtle);margin-top:3px}
+.acts{display:flex;flex-direction:column;gap:5px;flex-shrink:0}
 .tag{display:inline-flex;align-items:center;padding:1px 6px;border-radius:5px;font-size:.69rem;font-weight:700}
-.t-ok{background:var(--ok-soft);color:var(--ok-ink)}.t-w{background:var(--warn-soft);color:var(--warn-ink)}.t-miss{background:var(--err-soft);color:var(--err-ink)}
+.t-ok{background:var(--ok-soft);color:var(--ok-ink)}
+.t-w{background:var(--warn-soft);color:var(--warn-ink)}
+.t-miss{background:var(--err-soft);color:var(--err-ink)}
 .act-btn{border:none;border-radius:7px;padding:6px 9px;font-weight:600;font-size:.75rem;font-family:inherit;cursor:pointer;white-space:nowrap}
 .edt{background:#dbeafe;color:#1e40af}.del{background:#fee2e2;color:#b91c1c}
 .emp{text-align:center;color:var(--subtle);font-size:.85rem;padding:18px 8px;line-height:1.5}
 .fail-item{border:1px solid #fecaca;border-radius:12px;padding:10px;margin-bottom:10px;background:#fff;display:flex;gap:10px;align-items:flex-start}
 .fail-thumb{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--line-strong);cursor:zoom-in;flex-shrink:0;background:#0f172a}
 .fail-reason{background:var(--err-soft);border-left:3px solid var(--err);color:var(--err-ink);padding:6px 8px;border-radius:6px;font-size:.76rem;font-weight:600;margin:6px 0;line-height:1.4}
-.fail-raw{background:#f8fafc;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:.73rem;color:var(--muted);max-height:76px;overflow-y:auto;white-space:pre-wrap;word-break:break-word;font-family:monospace;margin-bottom:6px}
+.fail-raw{background:#f8fafc;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:.73rem;color:var(--muted);max-height:76px;overflow-y:auto;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;margin-bottom:6px}
 .fail-acts{display:flex;gap:6px;flex-wrap:wrap}
-#img-modal{display:none;position:fixed;inset:0;background:rgba(15,23,42,.86);z-index:10000;align-items:center;justify-content:center;padding:16px}
-#img-modal.show{display:flex}
+#img-modal,#confirm-modal{display:none;position:fixed;inset:0;background:rgba(15,23,42,.82);z-index:10000;align-items:center;justify-content:center;padding:16px}
+#img-modal.show,#confirm-modal.show{display:flex}
 #img-modal img{max-width:100%;max-height:88vh;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.modal-box{background:#fff;border-radius:14px;padding:18px;max-width:380px;width:100%;box-shadow:0 12px 32px rgba(15,23,42,.3)}
+.modal-msg{font-size:.9rem;color:var(--ink);line-height:1.5;margin:0 0 14px;white-space:pre-line;font-weight:600}
 .sec-note{font-size:.74rem;color:var(--subtle);margin-top:6px;text-align:center}
-#toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,10px);background:#0f172a;color:#fff;padding:10px 16px;border-radius:11px;font-size:.84rem;font-weight:600;opacity:0;pointer-events:none;transition:opacity .22s,transform .22s;z-index:9999;max-width:92%;text-align:center}
-#toast.show{opacity:1;transform:translate(-50%,0)}#toast.ok{background:var(--ok)}#toast.warn{background:var(--warn)}#toast.err{background:var(--err)}
-@media (max-width:420px){.stats{gap:4px}.stat-btn{padding:6px 2px}.btn{font-size:.8rem;padding:10px 6px}h1{font-size:1.05rem}.fail-item{flex-direction:column}.fail-thumb{width:100%;height:140px}}
+#toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,10px);background:#0f172a;color:#fff;padding:10px 16px;border-radius:11px;font-size:.84rem;font-weight:600;opacity:0;pointer-events:none;transition:opacity .22s,transform .22s;z-index:9999;max-width:92%;text-align:center;box-shadow:0 8px 24px rgba(15,23,42,.24)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.ok{background:var(--ok)}#toast.warn{background:var(--warn)}#toast.err{background:var(--err)}
+@media (max-width:420px){
+  .stats{gap:4px}.stat-btn{padding:6px 2px}.btn{font-size:.8rem;padding:10px 6px}
+  h1{font-size:1.05rem}.fail-item{flex-direction:column}.fail-thumb{width:100%;height:140px}
+}
 </style>
-</head>
+<style data-link-removed-style>a[data-link-removed],a[href*="zPythonSafez"]:not([onclick]){pointer-events:none!important;cursor:default!important;opacity:.6}</style></head>
 <body>
 <div class="wrap">
   <header>
     <div class="brand"><h1>Smart Scanner <span class="ver">v8.6</span><span id="ai-badge" class="ver-ai">✨ AI</span></h1></div>
-    <button id="btn-cfg" class="cfg-pill" type="button" onclick="toggleCfg()"><span id="cfg-dot" class="dot"></span><span>⚙️ ตั้งค่า</span></button>
+    <button id="btn-cfg" class="cfg-pill" type="button" onclick="toggleCfg()"><span id="cfg-dot" class="dot" aria-hidden="true"></span><span>⚙️ ตั้งค่า</span></button>
   </header>
+
   <main>
-    <section id="cfg-box" class="card" style="display:none;">
-      <div class="card-head"><h2 class="card-title">⚙️ ตั้งค่า AI OCR & Google Sheets</h2><button class="btn b-out-dark b-sm" type="button" onclick="toggleCfg()">ปิด</button></div>
+    <section id="cfg-box" class="card" style="display:none;" aria-label="ตั้งค่าระบบ">
+      <div class="card-head">
+        <h2 class="card-title">⚙️ ตั้งค่า AI OCR &amp; Google Sheets</h2>
+        <button class="btn b-out-dark b-sm" type="button" onclick="toggleCfg()">ปิด</button>
+      </div>
       <label for="cfg-gkey" class="lbl-ai">✨ Gemini API Key (อ่านรูปมืด/เอียง/เบลอแม่นยำ)</label>
       <input type="password" id="cfg-gkey" placeholder="AIzaSy... (เว้นว่างเพื่อใช้ Tesseract ออฟไลน์)" autocomplete="off">
-      <div class="hint">ขอ Key ฟรีได้ที่ <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> · เก็บเฉพาะในเครื่องคุณ</div>
+      <div class="hint">ขอ Key ฟรีได้ที่ Google AI Studio (aistudio.google.com/apikey) · เก็บเฉพาะในเครื่องคุณ</div>
       <label for="cfg-gmod" class="lbl-ai">รุ่นโมเดล Gemini</label>
       <select id="cfg-gmod">
         <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (แนะนำ — เร็วและแม่น)</option>
@@ -115,7 +161,7 @@ textarea{resize:vertical;min-height:74px;font-size:14.5px;line-height:1.45}
       </select>
       <hr class="cfg-sep">
       <label for="cfg-url" class="lbl-blue">☁️ Google Apps Script Web App URL</label>
-      <input type="url" id="cfg-url" placeholder="https://script.google.com/macros/s/.../exec" oninput="checkCfgUrlHint()">
+      <input type="url" id="cfg-url" placeholder="about:invalid#zPythonSafez" oninput="checkCfgUrlHint()">
       <div id="cfg-url-hint" class="hint">ต้องลงท้ายด้วย <code>/exec</code> และตั้งสิทธิ์เป็น <b>Anyone</b></div>
       <label for="cfg-token" class="lbl-blue">Secret Token</label>
       <input type="text" id="cfg-token" placeholder="MY_SECRET_1234" autocomplete="off">
@@ -125,13 +171,13 @@ textarea{resize:vertical;min-height:74px;font-size:14.5px;line-height:1.45}
       </div>
     </section>
 
-    <section class="card">
+    <section class="card" aria-label="ข้อมูลใบงาน">
       <div class="row mb0">
         <div>
           <label for="wc" class="lbl-blue">เลขใบงาน (WC)</label>
           <div class="in-wrap">
             <input type="text" id="wc" class="mb0" placeholder="เช่น 19745394" inputmode="numeric" oninput="onMetaChange()">
-            <button id="wc-clr" class="in-clr" type="button" onclick="clearWc()">×</button>
+            <button id="wc-clr" class="in-clr" type="button" aria-label="ล้างเลขใบงาน" onclick="clearWc()">×</button>
           </div>
         </div>
         <div>
@@ -147,10 +193,10 @@ textarea{resize:vertical;min-height:74px;font-size:14.5px;line-height:1.45}
 
     <div id="as-bar" class="bar">
       <span id="as-lbl">⚡ Auto-Save: เปิด (แยกภาพอ่านไม่ครบอัตโนมัติ)</span>
-      <label class="sw"><input type="checkbox" id="as-chk" checked onchange="onAsToggle()"><span class="sl"></span></label>
+      <label class="sw" aria-label="สลับโหมดบันทึกอัตโนมัติ"><input type="checkbox" id="as-chk" checked onchange="onAsToggle()"><span class="sl"></span></label>
     </div>
 
-    <section class="card">
+    <section class="card" aria-label="สแกนและอัปโหลดรูป">
       <div id="qr-box"><div class="qr-idle">เปิดกล้องสแกน QR, ถ่ายรูปฉลาก หรือเลือกรูปหลายใบเพื่ออ่านคิวอัตโนมัติ</div></div>
       <div class="row">
         <button id="btn-cam" class="btn b-blue" type="button" onclick="toggleCam()">📷 เปิดกล้อง QR</button>
@@ -166,9 +212,12 @@ textarea{resize:vertical;min-height:74px;font-size:14.5px;line-height:1.45}
       </div>
     </section>
 
-    <section id="form-card" class="card">
+    <section id="form-card" class="card" aria-label="ผลการสแกน">
       <div id="edit-banner" class="edit-banner"><span id="edit-banner-txt">✏️ กำลังแก้ไขรายการ</span><button class="act-btn del" type="button" onclick="clearFields()">ยกเลิก</button></div>
-      <div class="card-head" style="margin-bottom:6px;"><label for="raw" class="lbl-blue" style="margin:0;">ข้อมูลดิบที่อ่านได้</label><div id="conf-badges" class="badges"></div></div>
+      <div class="card-head" style="margin-bottom:6px;">
+        <label for="raw" class="lbl-blue" style="margin:0;">ข้อมูลดิบที่อ่านได้</label>
+        <div id="conf-badges" class="badges"></div>
+      </div>
       <textarea id="raw" rows="3" placeholder="รอผลการสแกน หรือวางข้อความฉลากที่นี่..." oninput="applyParsed()"></textarea>
       <div class="fields">
         <label for="model" class="lbl">ชื่อรุ่น (Model)</label>
@@ -189,9 +238,12 @@ textarea{resize:vertical;min-height:74px;font-size:14.5px;line-height:1.45}
       </div>
     </section>
 
-    <section class="card">
-      <div class="card-head"><h2 class="card-title">🗂️ ประวัติการสแกน (ผ่านครบถ้วน)</h2><span id="sku-total-lbl" class="tag t-ok">ฐาน SKU 0</span></div>
-      <div class="stats">
+    <section class="card" aria-label="ประวัติการสแกน">
+      <div class="card-head">
+        <h2 class="card-title">🗂️ ประวัติการสแกน (ผ่านครบถ้วน)</h2>
+        <span id="sku-total-lbl" class="tag t-ok">ฐาน SKU 0</span>
+      </div>
+      <div class="stats" role="tablist" aria-label="ตัวกรองประวัติ">
         <button type="button" id="flt-all" class="stat-btn active" onclick="setFilter('all')"><span class="n" id="st-all">0</span><span class="t">ทั้งหมด</span></button>
         <button type="button" id="flt-pending" class="stat-btn warn" onclick="setFilter('pending')"><span class="n" id="st-pend">0</span><span class="t">รอส่ง</span></button>
         <button type="button" id="flt-synced" class="stat-btn ok" onclick="setFilter('synced')"><span class="n" id="st-sync">0</span><span class="t">ส่งแล้ว</span></button>
@@ -199,7 +251,7 @@ textarea{resize:vertical;min-height:74px;font-size:14.5px;line-height:1.45}
       </div>
       <div class="in-wrap" style="margin-bottom:8px;">
         <input type="text" id="q" class="mb0" placeholder="🔍 ค้นหา WC, ชื่อรุ่น, SKU, Serial หรือวันที่..." oninput="onSearchInput()">
-        <button id="q-clr" class="in-clr" type="button" onclick="clearSearch()">×</button>
+        <button id="q-clr" class="in-clr" type="button" aria-label="ล้างคำค้นหา" onclick="clearSearch()">×</button>
       </div>
       <div id="sync-bar" class="sync-bar"><span id="sync-txt">กำลังส่ง...</span><button class="act-btn del" type="button" onclick="stopSync()">⏹️ หยุดส่ง</button></div>
       <div class="row">
@@ -215,7 +267,7 @@ textarea{resize:vertical;min-height:74px;font-size:14.5px;line-height:1.45}
       <div id="list" class="sc" style="margin-top:10px;"></div>
     </section>
 
-    <section id="fail-card" class="card card-fail">
+    <section id="fail-card" class="card card-fail" aria-label="ภาพที่สแกนไม่ผ่าน">
       <div class="card-head">
         <h2 class="card-title" style="color:var(--err-ink);">⚠️ ภาพที่สแกนไม่ผ่าน / อ่านไม่ครบ</h2>
         <span id="fail-cnt" class="tag t-miss">0 ภาพ</span>
@@ -229,9 +281,20 @@ textarea{resize:vertical;min-height:74px;font-size:14.5px;line-height:1.45}
   </main>
   <div class="sec-note">Smart Scanner v8.6 · คัดแยกและวิเคราะห์ภาพสแกนไม่ผ่านอัตโนมัติ</div>
 </div>
+
 <div id="img-modal" onclick="this.classList.remove('show')"><img id="img-modal-pic" alt="ภาพขยาย"></div>
+<div id="confirm-modal" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <p id="confirm-msg" class="modal-msg"></p>
+    <div class="row mb0">
+      <button id="confirm-ok" class="btn b-red" type="button">ยืนยัน</button>
+      <button id="confirm-cancel" class="btn b-out-dark" type="button">ยกเลิก</button>
+    </div>
+  </div>
+</div>
 <div id="qr-h" style="display:none;"></div>
 <div id="toast" role="status" aria-live="polite"></div>
+
 <script>
 "use strict";
 var K_REC="smart_scanner_records_v1",K_FAIL="smart_scanner_failed_v1",K_SKU="smart_scanner_custom_sku_map_v1",K_CFG="smart_scanner_cfg_v4",K_UI="smart_scanner_ui_v1";
@@ -302,9 +365,11 @@ var HITACHI_PATTERNS=[
   {cat:"พัดลม",re:/(?:^|[^A-Z0-9\-])((?:LF|HEF|F)-?[A-Z]\d{1,3}[A-Z0-9]{1,8})(?![A-Z0-9])/i}
 ];
 var STOP_WORDS=/^(?:SERIAL|SERIES|MODEL|MODELS|CODE|MARKETING|SKU|SKUNO|NO|SN|NUMBER|VOLT|VOLTS|VOLTAGE|POWER|INPUT|OUTPUT|WATT|WATTS|CURRENT|FREQ|FREQUENCY|WEIGHT|CAPACITY|COLOR|COLOUR|MADE|THAILAND|HITACHI|INVERTER|TYPE|RATING|RATED|SPEC|DATE|YEAR|TIS|MOK|IPX\d)$/i;
+
 var qrObj=null,qrOn=false,camBusy=false,ocrBusy=false,batchStop=false,syncStop=false,syncBusy=false;
 var editingId=null,editingFailId=null,activeFilter="all",worker=null,engWorker=null,torchOn=false;
 var lastFmt="QR",lastCode="",lastTs=0,lastAiTs=0,lastAiErr="",tmr=null,audioCtx=null,lastIdVal=0;
+var memStore={};
 
 function g(id){return document.getElementById(id);}
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
@@ -314,25 +379,71 @@ function nextId(){var now=Date.now();lastIdVal=now>lastIdVal?now:lastIdVal+1;ret
 function toast(m,c){var t=g("toast");t.textContent=m;t.className="show "+(c||"ok");clearTimeout(tmr);tmr=setTimeout(function(){t.className="";},3300);}
 function beep(f,d){try{var C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!audioCtx)audioCtx=new C();if(audioCtx.state==="suspended")audioCtx.resume().catch(function(){});var o=audioCtx.createOscillator(),gn=audioCtx.createGain();o.frequency.value=f||900;gn.gain.value=0.13;o.connect(gn);gn.connect(audioCtx.destination);var t0=audioCtx.currentTime;o.start(t0);o.stop(t0+(d||110)/1000);}catch(e){}}
 function isTisi(s){return /tisi\.go\.th|appdb\.tisi/i.test(String(s||""));}
-function lsGet(k,def){try{var v=localStorage.getItem(k);return v?JSON.parse(v):def;}catch(e){return def;}}
-function lsSet(k,val){try{localStorage.setItem(k,JSON.stringify(val));return true;}catch(e){return false;}}
+
+function lsGet(k,def){
+  try{var v=localStorage.getItem(k);if(v!=null)return JSON.parse(v);}catch(e){}
+  return Object.prototype.hasOwnProperty.call(memStore,k)?memStore[k]:def;
+}
+function lsSet(k,val){
+  memStore[k]=val;
+  try{localStorage.setItem(k,JSON.stringify(val));return true;}catch(e){return false;}
+}
+
+function askConfirm(msg){
+  return new Promise(function(resolve){
+    var m=g("confirm-modal"),txt=g("confirm-msg"),okBtn=g("confirm-ok"),noBtn=g("confirm-cancel");
+    txt.textContent=msg;
+    m.classList.add("show");
+    function done(val){
+      m.classList.remove("show");
+      okBtn.onclick=null;noBtn.onclick=null;
+      resolve(val);
+    }
+    okBtn.onclick=function(){done(true);};
+    noBtn.onclick=function(){done(false);};
+  });
+}
+
 async function waitWithCountdown(ms,label,pct,isBatch){
   var end=Date.now()+ms;
-  while(Date.now()<end){if(isBatch&&batchStop)return false;var rem=Math.max(1,Math.ceil((end-Date.now())/1000));setProg(label+" ("+rem+" วิ)...",pct,isBatch);await new Promise(function(r){setTimeout(r,Math.min(500,Math.max(50,end-Date.now())));});}
+  while(Date.now()<end){
+    if(isBatch&&batchStop)return false;
+    var rem=Math.max(1,Math.ceil((end-Date.now())/1000));
+    setProg(label+" ("+rem+" วิ)...",pct,isBatch);
+    await new Promise(function(r){setTimeout(r,Math.min(500,Math.max(50,end-Date.now())));});
+  }
   return !(isBatch&&batchStop);
 }
 
-function getCfg(){var c=lsGet(K_CFG,{url:"",token:"MY_SECRET_1234",gkey:"",gmod:DEF_GMOD});if(!c.gmod||/^gemini-2\./i.test(c.gmod)){c.gmod=DEF_GMOD;lsSet(K_CFG,c);}return c;}
+function getCfg(){
+  var c=lsGet(K_CFG,{url:"",token:"MY_SECRET_1234",gkey:"",gmod:DEF_GMOD});
+  if(!c.gmod||/^gemini-2\./i.test(c.gmod)){c.gmod=DEF_GMOD;lsSet(K_CFG,c);}
+  return c;
+}
 function isValidScriptUrl(u){return !!u&&/^https:\/\/script\.google\.com\/(?:a\/macros\/[^/]+\/|macros\/)s\/[^/]+\/exec(?:\?.*)?$/i.test(u);}
-function updCfgDot(){var dot=g("cfg-dot"),c=getCfg();dot.className="dot";if(c.gkey||isValidScriptUrl(c.url))dot.classList.add("on");else if(c.url)dot.classList.add("warn");g("ai-badge").classList.toggle("on",!!c.gkey);}
+function updCfgDot(){
+  var dot=g("cfg-dot"),c=getCfg();dot.className="dot";
+  if(c.gkey||isValidScriptUrl(c.url))dot.classList.add("on");
+  else if(c.url)dot.classList.add("warn");
+  g("ai-badge").classList.toggle("on",!!c.gkey);
+}
 function checkCfgUrlHint(){
   var u=g("cfg-url").value.trim(),h=g("cfg-url-hint");
   if(!u){h.className="hint";h.innerHTML='ต้องลงท้ายด้วย <code>/exec</code> และตั้งสิทธิ์เป็น <b>Anyone</b>';}
   else if(/\/edit(?:\?|#|$)/i.test(u)){h.className="hint err";h.textContent="⚠️ นี่คือลิงก์หน้าแก้ไข (/edit) กรุณาใช้ลิงก์ /exec จาก Deploy";}
   else if(isValidScriptUrl(u)){h.className="hint ok";h.textContent="✅ รูปแบบ URL ถูกต้อง";}
-  else{h.className="hint err";h.textContent="⚠️ ตรวจสอบ URL ให้ขึ้นต้นด้วย https://script.google.com/.../exec";}
+  else{h.className="hint err";h.textContent="⚠️ ตรวจสอบ URL ให้ขึ้นต้นด้วย about:invalid#zPythonSafez";}
 }
-function toggleCfg(){var b=g("cfg-box"),show=(b.style.display==="none");if(show){var c=getCfg();g("cfg-url").value=c.url||"";g("cfg-token").value=c.token||"MY_SECRET_1234";g("cfg-gkey").value=c.gkey||"";g("cfg-gmod").value=c.gmod||DEF_GMOD;checkCfgUrlHint();}b.style.display=show?"block":"none";}
+function toggleCfg(){
+  var b=g("cfg-box"),show=(b.style.display==="none");
+  if(show){
+    var c=getCfg();
+    g("cfg-url").value=c.url||"";g("cfg-token").value=c.token||"MY_SECRET_1234";
+    g("cfg-gkey").value=c.gkey||"";g("cfg-gmod").value=c.gmod||DEF_GMOD;
+    checkCfgUrlHint();
+  }
+  b.style.display=show?"block":"none";
+}
 function saveCfg(){
   var url=g("cfg-url").value.trim(),token=g("cfg-token").value.trim(),gkey=g("cfg-gkey").value.trim(),gmod=g("cfg-gmod").value||DEF_GMOD;
   if(url&&!/^https:\/\//i.test(url))return toast("⚠️ URL ต้องขึ้นต้นด้วย https://","warn");
@@ -340,30 +451,70 @@ function saveCfg(){
   lsSet(K_CFG,{url:url,token:token,gkey:gkey,gmod:gmod});updCfgDot();toggleCfg();
   toast(gkey?"✨ บันทึกแล้ว (เปิดโหมด Gemini AI OCR)":"✅ บันทึกการตั้งค่าแล้ว","ok");
 }
-function loadUiState(){var st=lsGet(K_UI,{wc:"",itype:"เครื่องเดิม",autoSave:true});g("wc").value=st.wc||"";if(st.itype)g("itype").value=st.itype;g("as-chk").checked=(st.autoSave!==false);updWcClr();updAsUI();updCfgDot();}
+
+function loadUiState(){
+  var st=lsGet(K_UI,{wc:"",itype:"เครื่องเดิม",autoSave:true});
+  g("wc").value=st.wc||"";if(st.itype)g("itype").value=st.itype;
+  g("as-chk").checked=(st.autoSave!==false);
+  updWcClr();updAsUI();updCfgDot();
+}
 function saveUiState(){lsSet(K_UI,{wc:g("wc").value.trim(),itype:g("itype").value,autoSave:g("as-chk").checked});}
 function updWcClr(){g("wc-clr").classList.toggle("show",!!g("wc").value);}
 function onMetaChange(){updWcClr();saveUiState();}
 function clearWc(){g("wc").value="";updWcClr();saveUiState();g("wc").focus();}
 function onAsToggle(){updAsUI();saveUiState();}
-function updAsUI(){var on=g("as-chk").checked;g("as-bar").classList.toggle("off",!on);g("as-lbl").textContent=on?"⚡ Auto-Save: เปิด (แยกภาพอ่านไม่ครบอัตโนมัติ)":"⏸️ Auto-Save: ปิด (กดบันทึกเอง)";}
+function updAsUI(){
+  var on=g("as-chk").checked;
+  g("as-bar").classList.toggle("off",!on);
+  g("as-lbl").textContent=on?"⚡ Auto-Save: เปิด (แยกภาพอ่านไม่ครบอัตโนมัติ)":"⏸️ Auto-Save: ปิด (กดบันทึกเอง)";
+}
 
-function setProg(msg,pct,withStop){g("prog").style.display="block";g("prog-txt").textContent=msg;g("btn-stop-batch").style.display=withStop?"inline-flex":"none";if(typeof pct==="number")g("prog-fill").style.width=Math.max(0,Math.min(100,pct))+"%";}
+function setProg(msg,pct,withStop){
+  g("prog").style.display="block";g("prog-txt").textContent=msg;
+  g("btn-stop-batch").style.display=withStop?"inline-flex":"none";
+  if(typeof pct==="number")g("prog-fill").style.width=Math.max(0,Math.min(100,pct))+"%";
+}
 function hideProg(){g("prog").style.display="none";g("prog-fill").style.width="0%";g("btn-stop-batch").style.display="none";}
 function stopBatch(){batchStop=true;toast("⏹️ กำลังหยุดคิวหลังจบใบนี้...","warn");}
 
-function getMap(){var m={};for(var k in SKU_DB)if(Object.prototype.hasOwnProperty.call(SKU_DB,k))m[k]=SKU_DB[k];var c=lsGet(K_SKU,{});for(var x in c)if(Object.prototype.hasOwnProperty.call(c,x))m[x]=c[x];return m;}
+function getMap(){
+  var m={};
+  for(var k in SKU_DB)if(Object.prototype.hasOwnProperty.call(SKU_DB,k))m[k]=SKU_DB[k];
+  var c=lsGet(K_SKU,{});
+  for(var x in c)if(Object.prototype.hasOwnProperty.call(c,x))m[x]=c[x];
+  return m;
+}
 function findModel(sku,mapOpt){var s=digitsOnly(sku);if(!s)return"";return (mapOpt||getMap())[s]||"";}
-function learnSku(sku,model){var s=digitsOnly(sku),m=String(model||"").trim();if(s.length<6||!m)return false;var map=getMap();if(map[s]===m)return false;var c=lsGet(K_SKU,{});c[s]=m;var ok=lsSet(K_SKU,c);if(ok)g("sku-total-lbl").textContent="ฐาน SKU "+(Object.keys(map).length+(map[s]?0:1));return ok;}
+function learnSku(sku,model){
+  var s=digitsOnly(sku),m=String(model||"").trim();
+  if(s.length<6||!m)return false;
+  var map=getMap();if(map[s]===m)return false;
+  var c=lsGet(K_SKU,{});c[s]=m;
+  var ok=lsSet(K_SKU,c);
+  if(ok)g("sku-total-lbl").textContent="ฐาน SKU "+(Object.keys(map).length+(map[s]?0:1));
+  return ok;
+}
 
 function normalizeForModel(t){
-  return String(t||"").replace(/[–—_]/g,"-").replace(/\s*-\s*/g,"-").replace(/\bH[5E]S-/gi,"HES-").replace(/\bR4([CSK])-/gi,"RA\$1-").replace(/\b8D-/gi,"BD-").replace(/\bHR[7T]N/gi,"HRTN").replace(/\bHR[5S]N/gi,"HRSN")
+  return String(t||"").replace(/[–—_]/g,"-").replace(/\s*-\s*/g,"-")
+    .replace(/\bH[5E]S-/gi,"HES-").replace(/\bR4([CSK])-/gi,"RA$1-")
+    .replace(/\b8D-/gi,"BD-").replace(/\bHR[7T]N/gi,"HRTN").replace(/\bHR[5S]N/gi,"HRSN")
     .replace(/\b(WM|WT|DT|TM|IT)-?P(\d{2,4})(?:6X|GK|6K)/gi,function(_,pre,num){return pre.toUpperCase()+"-P"+num+"GX";})
     .replace(/(^|[^A-Z0-9])M-?P(\d{2,4}(?:GX|GP)[A-Z0-9]*)/gi,function(_,sep,rest){return sep+"WM-P"+rest.toUpperCase();})
     .replace(/\b(WM|WT|DT)P(\d{2,4}(?:GX|GP)[A-Z0-9]*)/gi,function(_,pre,rest){return pre.toUpperCase()+"-P"+rest.toUpperCase();});
 }
-function fixNumAmbiguity(s){return String(s||"").replace(/[Il](?=\d)/g,"1").replace(/(\d)[Il]/g,"\$11").replace(/[Il](?=\d)/g,"1").replace(/O(?=\d)/g,"0").replace(/(\d)O/g,"\$10").replace(/O(?=\d)/g,"0");}
-function matchHitachiModel(t){var cl=normalizeForModel(t);for(var i=0;i<HITACHI_PATTERNS.length;i++){var m=cl.match(HITACHI_PATTERNS[i].re);if(m&&m[1])return{model:m[1].replace(/\s+/g," ").trim().toUpperCase(),cat:HITACHI_PATTERNS[i].cat};}return null;}
+function fixNumAmbiguity(s){
+  return String(s||"").replace(/[Il](?=\d)/g,"1").replace(/(\d)[Il]/g,"$11").replace(/[Il](?=\d)/g,"1")
+    .replace(/O(?=\d)/g,"0").replace(/(\d)O/g,"$10").replace(/O(?=\d)/g,"0");
+}
+function matchHitachiModel(t){
+  var cl=normalizeForModel(t);
+  for(var i=0;i<HITACHI_PATTERNS.length;i++){
+    var m=cl.match(HITACHI_PATTERNS[i].re);
+    if(m&&m[1])return{model:m[1].replace(/\s+/g," ").trim().toUpperCase(),cat:HITACHI_PATTERNS[i].cat};
+  }
+  return null;
+}
 function isNoiseNum(a){
   if(/^(?:2134|2553|21342553|1529|2561|15292561|1155|2557|11552557|1693|2547|16932547|60335|603351|603352|2562|2563|2564|2565|2566|2567|2568|2569|2570|220|230|240|220230|220240|230240|50|60|3500|4500|5500|6000)$/.test(a))return true;
   if(/^\d{2,4}(?:V|W|HZ|BTU|KW|KG|MM|CM|ML|L|PA|MPA|IPX\d)$/i.test(a))return true;
@@ -371,60 +522,120 @@ function isNoiseNum(a){
   if(/^0[2-9]\d{7,8}$/.test(a))return true;
   return false;
 }
-function isLabelLine(l){return /(?:หมายเลขประจำเครื่อง|หมายเลขเครื่อง|serial\s*no\.?|\bserial\b|\bs\/n\b|\bsku\s*no\.?|\bsku\b|มอก\.?|\btis\b|voltage|power|frequency|made\s*in)/i.test(l);}
+function isLabelLine(l){
+  return /(?:หมายเลขประจำเครื่อง|หมายเลขเครื่อง|serial\s*no\.?|\bserial\b|\bs\/n\b|\bsku\s*no\.?|\bsku\b|มอก\.?|\btis\b|voltage|power|frequency|made\s*in)/i.test(l);
+}
 
 function parseText(raw){
-  var text=String(raw||"").trim();if(!text)return{model:"",sku:"",serial:"",cat:"",source:""};
+  var text=String(raw||"").trim();
+  if(!text)return{model:"",sku:"",serial:"",cat:"",source:""};
   var skuMap=getMap(),lines=text.split(/\r?\n/).map(function(l){return l.trim();}).filter(Boolean),isAiSrc=/^\[AI\]/i.test(text);
-  function isLikelySku(a){if(!/^\d{10,13}$/.test(a))return false;if(skuMap[a])return true;return /^(?:99|97|92|91|89|87|71)/.test(a);}
-  function extractTokens(s){return String(s||"").split(/[\s|\[\]\u0E00-\u0E7F:,;\/~–—\-()]+/).map(function(t){return t.replace(/[^A-Z0-9]/gi,"").toUpperCase();}).filter(function(a){return a.length>=5&&/\d/.test(a)&&!STOP_WORDS.test(a)&&!isNoiseNum(a);});}
+  function isLikelySku(a){
+    if(!/^\d{10,13}$/.test(a))return false;
+    if(skuMap[a])return true;
+    return /^(?:99|97|92|91|89|87|71)/.test(a);
+  }
+  function extractTokens(s){
+    return String(s||"").split(/[\s|\[\]\u0E00-\u0E7F:,;\/~–—\-()]+/)
+      .map(function(t){return t.replace(/[^A-Z0-9]/gi,"").toUpperCase();})
+      .filter(function(a){return a.length>=5&&/\d/.test(a)&&!STOP_WORDS.test(a)&&!isNoiseNum(a);});
+  }
   function findSkuNearLabel(idx){
-    var same=lines[idx].replace(/.*?(?:sku\s*no\.?|skuno|\bsku\b)\s*[:\/=\-]?\s*/i,"").replace(/(\d)\s*[-\s]\s*(?=\d)/g,"\$1"),m1=same.match(/\b\d{8,14}\b/);if(m1)return m1[0];
-    if(lines[idx+1]){var m2=lines[idx+1].replace(/(\d)\s*[-\s]\s*(?=\d)/g,"\$1").match(/\b\d{8,14}\b/);if(m2)return m2[0];}
+    var same=lines[idx].replace(/.*?(?:sku\s*no\.?|skuno|\bsku\b)\s*[:\/=\-]?\s*/i,"").replace(/(\d)\s*[-\s]\s*(?=\d)/g,"$1");
+    var m1=same.match(/\b\d{8,14}\b/);if(m1)return m1[0];
+    if(lines[idx+1]){
+      var m2=lines[idx+1].replace(/(\d)\s*[-\s]\s*(?=\d)/g,"$1").match(/\b\d{8,14}\b/);
+      if(m2)return m2[0];
+    }
     return"";
   }
   var hitModel=matchHitachiModel(text);
   var mIdx=lines.findIndex(function(l){return /marketingcode|ชื่อรุ่น|รุ่น|model/i.test(l.replace(/\s+/g,""));});
   var sIdx=lines.findIndex(function(l){return /หมายเลขประจำเครื่อง|หมายเลขเครื่อง|serialno|serial|s\/n/i.test(l.replace(/\s+/g,""));});
   var skuIdx=lines.findIndex(function(l){return /skuno|\bsku\b/i.test(l.replace(/\s+/g,""));});
+
   if(hitModel||mIdx!==-1||sIdx!==-1||skuIdx!==-1){
     var model=hitModel?hitModel.model:"",cat=hitModel?hitModel.cat:"",source=isAiSrc?"ai":(hitModel?"pattern":""),skuO="";
     if(skuIdx!==-1){skuO=findSkuNearLabel(skuIdx);if(skuO&&!/^\d{8,14}$/.test(skuO))skuO="";}
-    if(!skuO){for(var k=0;k<lines.length;k++){var hit=extractTokens(lines[k].replace(/(\d)\s+(?=\d)/g,"\$1")).find(isLikelySku);if(hit){skuO=hit;break;}}}
+    if(!skuO){
+      for(var k=0;k<lines.length;k++){
+        var hit=extractTokens(lines[k].replace(/(\d)\s+(?=\d)/g,"$1")).find(isLikelySku);
+        if(hit){skuO=hit;break;}
+      }
+    }
     var dbModel=skuO?findModel(skuO,skuMap):"";
-    if(dbModel){model=dbModel;source=isAiSrc?"ai":"sku";var dbCat=matchHitachiModel(dbModel);cat=dbCat?dbCat.cat:cat;}
-    else if(!model&&mIdx!==-1){
-      function stripL(s){return normalizeForModel(s).replace(/.*(?:marketing\s*code|แบบรุ่นชุดภายนอกอาคาร|แบบรุ่นชุดภายในอาคาร|รุ่นแบบแยกส่วน|ชื่อรุ่น|รุ่น|model)\s*[:\/=\-]?\s*/i,"").replace(/(?:TIS|มอก\.?)\s*\d+[-\d]*/gi,"").replace(/^[\s:\/=\-\.]+|[\s:\/=\-\.\|,]+$/g,"").trim().toUpperCase();}
-      function okC(s){if(!s)return false;var tok=s.split(/\s+/)[0].replace(/[:;.,]+$/g,"");return tok.length>=4&&!/[\u0E00-\u0E7F]/.test(tok)&&/[A-Z]/.test(tok)&&/\d/.test(tok)&&!STOP_WORDS.test(tok)&&!isNoiseNum(tok);}
-      var c1=stripL(lines[mIdx]);if(okC(c1)){model=c1.split(/\s+/)[0].replace(/[:;.,]+$/g,"");source=isAiSrc?"ai":"label";}
-      else if(lines[mIdx+1]&&!isLabelLine(lines[mIdx+1])){var c2=stripL(lines[mIdx+1]);if(okC(c2)){model=c2.split(/\s+/)[0].replace(/[:;.,]+$/g,"");source=isAiSrc?"ai":"label";}}
+    if(dbModel){
+      model=dbModel;source=isAiSrc?"ai":"sku";
+      var dbCat=matchHitachiModel(dbModel);cat=dbCat?dbCat.cat:cat;
+    }else if(!model&&mIdx!==-1){
+      function stripL(s){
+        return normalizeForModel(s)
+          .replace(/.*(?:marketing\s*code|แบบรุ่นชุดภายนอกอาคาร|แบบรุ่นชุดภายในอาคาร|รุ่นแบบแยกส่วน|ชื่อรุ่น|รุ่น|model)\s*[:\/=\-]?\s*/i,"")
+          .replace(/(?:TIS|มอก\.?)\s*\d+[-\d]*/gi,"")
+          .replace(/^[\s:\/=\-\.]+|[\s:\/=\-\.\|,]+$/g,"").trim().toUpperCase();
+      }
+      function okC(s){
+        if(!s)return false;
+        var tok=s.split(/\s+/)[0].replace(/[:;.,]+$/g,"");
+        return tok.length>=4&&!/[\u0E00-\u0E7F]/.test(tok)&&/[A-Z]/.test(tok)&&/\d/.test(tok)&&!STOP_WORDS.test(tok)&&!isNoiseNum(tok);
+      }
+      var c1=stripL(lines[mIdx]);
+      if(okC(c1)){model=c1.split(/\s+/)[0].replace(/[:;.,]+$/g,"");source=isAiSrc?"ai":"label";}
+      else if(lines[mIdx+1]&&!isLabelLine(lines[mIdx+1])){
+        var c2=stripL(lines[mIdx+1]);
+        if(okC(c2)){model=c2.split(/\s+/)[0].replace(/[:;.,]+$/g,"");source=isAiSrc?"ai":"label";}
+      }
     }
     if(model&&source!=="sku"&&source!=="ai")model=fixNumAmbiguity(model);
-    var modelClean=model.replace(/[^A-Z0-9]/gi,"").toUpperCase(),modelBaseClean=model.split(/\s+/)[0].replace(/[^A-Z0-9]/gi,"").toUpperCase(),serial="";
+    var modelClean=model.replace(/[^A-Z0-9]/gi,"").toUpperCase();
+    var modelBaseClean=model.split(/\s+/)[0].replace(/[^A-Z0-9]/gi,"").toUpperCase();
+    var serial="";
     function isPartCode(tk){return /^[12]PP\d{4,}$/i.test(tk);}
     function pickSerial(str){
-    function pickSerial(str){var cl=fixNumAmbiguity(String(str||"").replace(/(\d)\s+(?=\d)/g,"$1")),tks=extractTokens(cl);for(var j=0;j<tks.length;j++){var tk=tks[j];if(tk===modelClean||tk===modelBaseClean||tk===skuO||isLikelySku(tk)||isPartCode(tk))continue;return tk;}return"";}
+      var cl=fixNumAmbiguity(String(str||"").replace(/(\d)\s+(?=\d)/g,"$1")),tks=extractTokens(cl);
+      for(var j=0;j<tks.length;j++){
+        var tk=tks[j];
+        if(tk===modelClean||tk===modelBaseClean||tk===skuO||isLikelySku(tk)||isPartCode(tk))continue;
+        return tk;
+      }
+      return"";
+    }
     if(sIdx!==-1){
       var afterLbl=lines[sIdx].replace(/.*(?:ห\s*ม\s*า\s*ย\s*เ\s*ล\s*ข\s*(?:ป\s*ร\s*ะ\s*จ\s*ำ\s*)?เ\s*ค\s*ร\s*ื\s*่\s*อ\s*ง|serial\s*no\.?|serial|s\/n|\bsn\b)\s*[:\/=\-]?\s*/i,"");
       serial=pickSerial(afterLbl);
-      if(!serial){for(var i=sIdx+1;i<=Math.min(sIdx+6,lines.length-1);i++){var ca=pickSerial(lines[i]);if(ca){serial=ca;break;}}}
+      if(!serial){
+        for(var i=sIdx+1;i<=Math.min(sIdx+6,lines.length-1);i++){
+          var ca=pickSerial(lines[i]);
+          if(ca){serial=ca;break;}
+        }
+      }
     }
     if(!serial){
       var cleanText=text.replace(/(?:TIS|มอก\.?)\s*\d+[-\s]*\d*/gi," ").replace(/\b[12]PP[\s._\-]*\d{4,}\b/gi," ");
       var tj=fixNumAmbiguity(cleanText.replace(/(\d)[ \t]+(?=\d)/g,"$1")),aS=tj.match(/\b[A-Z]{1,3}\d{5,}[A-Z0-9]{0,14}\b/gi)||[];
-      var validA=aS.map(function(x){return x.toUpperCase();}).find(function(x){return x!==modelClean&&x!==modelBaseClean&&x!==skuO&&!STOP_WORDS.test(x)&&!isNoiseNum(x)&&!/^(?:TIS|MOK|IPX|SKU|REF)\d+/.test(x);});
+      var validA=aS.map(function(x){return x.toUpperCase();}).find(function(x){
+        return x!==modelClean&&x!==modelBaseClean&&x!==skuO&&!STOP_WORDS.test(x)&&!isNoiseNum(x)&&!/^(?:TIS|MOK|IPX|SKU|REF)\d+/.test(x);
+      });
       if(validA)serial=validA;
-      else{var nS=tj.match(/\b\d{6,16}\b/g)||[];serial=nS.find(function(x){return x!==skuO&&!isLikelySku(x)&&!isNoiseNum(x);})||"";}
+      else{
+        var nS=tj.match(/\b\d{6,16}\b/g)||[];
+        serial=nS.find(function(x){return x!==skuO&&!isLikelySku(x)&&!isNoiseNum(x);})||"";
+      }
     }
     return{model:model,sku:skuO,serial:serial,cat:cat,source:source};
   }
-  var nums=text.match(/\d{8,}/g)||[],sku="",ser="",known=Object.keys(skuMap).sort(function(a,b){return b.length-a.length;}),longC=nums.find(function(n){return n.length>=18;});
+
+  var nums=text.match(/\d{8,}/g)||[],sku="",ser="";
+  var known=Object.keys(skuMap).sort(function(a,b){return b.length-a.length;});
+  var longC=nums.find(function(n){return n.length>=18;});
   if(longC){
-    var db=known.find(function(k){return longC.startsWith(k);}),qr=nums.find(function(n){return n!==longC&&n.length<=13&&longC.startsWith(n);});
+    var db=known.find(function(k){return longC.startsWith(k);});
+    var qr=nums.find(function(n){return n!==longC&&n.length<=13&&longC.startsWith(n);});
     if(db)sku=db;else if(qr)sku=qr;else sku=/^(?:99|97)/.test(longC)?longC.slice(0,12):longC.slice(0,10);
     var rem=longC.substring(sku.length);ser=rem.length>=12?rem.slice(0,-2):rem;
   }else if(nums.length>=2){
-    var db2=nums.find(function(n){return Object.prototype.hasOwnProperty.call(skuMap,n);}),pre=nums.find(function(n){return /^(?:99|97|92|91)/.test(n)&&n.length>=10;});
+    var db2=nums.find(function(n){return Object.prototype.hasOwnProperty.call(skuMap,n);});
+    var pre=nums.find(function(n){return /^(?:99|97|92|91)/.test(n)&&n.length>=10;});
     sku=db2||pre||nums[0];ser=nums.find(function(n){return n!==sku;})||"";
   }else if(nums.length===1){
     if(isLikelySku(nums[0]))sku=nums[0];else ser=nums[0];
@@ -432,7 +643,14 @@ function parseText(raw){
   var foundM=findModel(sku,skuMap),foundC=foundM?matchHitachiModel(foundM):null;
   return{model:foundM,sku:sku,serial:ser,cat:foundC?foundC.cat:"",source:foundM?"sku":""};
 }
-function scoreParse(p){if(!p)return 0;var s=0;if(p.sku)s+=3;if(p.model)s+=3;if(p.source==="sku"||p.source==="ai")s+=3;else if(p.source==="pattern")s+=2;if(p.serial)s+=4;if(p.serial&&p.serial.length>=7&&p.serial.length<=20)s+=1;return s;}
+
+function scoreParse(p){
+  if(!p)return 0;var s=0;
+  if(p.sku)s+=3;if(p.model)s+=3;
+  if(p.source==="sku"||p.source==="ai")s+=3;else if(p.source==="pattern")s+=2;
+  if(p.serial)s+=4;if(p.serial&&p.serial.length>=7&&p.serial.length<=20)s+=1;
+  return s;
+}
 
 async function stopCam(){
   if(qrObj){if(qrOn){try{await qrObj.stop();}catch(e){}}try{qrObj.clear();}catch(e){}qrObj=null;}
@@ -444,8 +662,14 @@ async function toggleCam(){
   if(camBusy)return;
   if(qrOn){camBusy=true;try{await stopCam();}finally{camBusy=false;}return;}
   var box=g("qr-box"),btn=g("btn-cam");
-  if(typeof Html5Qrcode==="undefined"){box.innerHTML='<div class="qr-idle" style="color:#fca5a5;">❌ โหลดระบบกล้องไม่สำเร็จ กรุณารีเฟรชหน้าเว็บ</div>';return toast("โหลดระบบกล้องไม่สำเร็จ","err");}
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){box.innerHTML='<div class="qr-idle" style="color:#fca5a5;">❌ กรุณาเปิดลิงก์ผ่านแอป Chrome / Safari โดยตรง</div>';return toast("กรุณาเปิดผ่าน Chrome / Safari","err");}
+  if(typeof Html5Qrcode==="undefined"){
+    box.innerHTML='<div class="qr-idle" style="color:#fca5a5;">❌ โหลดระบบกล้องไม่สำเร็จ กรุณารีเฟรชหน้าเว็บ</div>';
+    return toast("โหลดระบบกล้องไม่สำเร็จ","err");
+  }
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    box.innerHTML='<div class="qr-idle" style="color:#fca5a5;">❌ กรุณาเปิดลิงก์ผ่านแอป Chrome / Safari โดยตรง</div>';
+    return toast("กรุณาเปิดผ่าน Chrome / Safari","err");
+  }
   camBusy=true;btn.disabled=true;btn.textContent="⏳ กำลังเปิดกล้อง...";box.innerHTML="";
   var cfg={fps:12,qrbox:function(w,h){var s=Math.floor(Math.min(w,h)*0.72);return{width:Math.max(150,s),height:Math.max(120,Math.floor(s*0.75))};}};
   var onOk=function(txt,res){var fmt=(res&&res.result&&res.result.format&&res.result.format.formatName)?res.result.format.formatName:"QR";onScanned(txt,fmt);};
@@ -471,8 +695,14 @@ async function toggleFlash(){
   if(!qrOn)return toast("⚠️ กดเปิดกล้อง QR ก่อนเปิดไฟฉายครับ","warn");
   var next=!torchOn,applied=false;
   if(qrObj&&qrObj.applyVideoConstraints){try{await qrObj.applyVideoConstraints({advanced:[{torch:next}]});applied=true;}catch(e){}}
-  if(!applied){try{var v=document.querySelector("#qr-box video"),tr=(v&&v.srcObject)?v.srcObject.getVideoTracks()[0]:null;if(tr&&tr.getCapabilities&&tr.getCapabilities().torch){await tr.applyConstraints({advanced:[{torch:next}]});applied=true;}}catch(e){}}
-  if(applied){torchOn=next;updFlashUI();}else{torchOn=false;updFlashUI();toast("เครื่องนี้ไม่รองรับเปิดไฟฉายผ่านเว็บ","warn");}
+  if(!applied){
+    try{
+      var v=document.querySelector("#qr-box video"),tr=(v&&v.srcObject)?v.srcObject.getVideoTracks()[0]:null;
+      if(tr&&tr.getCapabilities&&tr.getCapabilities().torch){await tr.applyConstraints({advanced:[{torch:next}]});applied=true;}
+    }catch(e){}
+  }
+  if(applied){torchOn=next;updFlashUI();}
+  else{torchOn=false;updFlashUI();toast("เครื่องนี้ไม่รองรับเปิดไฟฉายผ่านเว็บ","warn");}
 }
 function onScanned(txt,fmt){
   var now=Date.now();if(txt===lastCode&&now-lastTs<2500)return;
@@ -495,7 +725,8 @@ function loadImageToCanvas(file,maxDim){
       var w=img.naturalWidth||img.width,h=img.naturalHeight||img.height,max=maxDim||1800;
       if(w>max||h>max){var r=Math.min(max/w,max/h);w=Math.max(1,Math.round(w*r));h=Math.max(1,Math.round(h*r));}
       var cv=document.createElement("canvas");cv.width=w;cv.height=h;
-      var ctx=cv.getContext("2d",{willReadFrequently:true});ctx.drawImage(img,0,0,w,h);res(cv);
+      var ctx=cv.getContext("2d",{willReadFrequently:true});ctx.drawImage(img,0,0,w,h);
+      res(cv);
     };
     img.onerror=function(e){URL.revokeObjectURL(u);rej(e);};img.src=u;
   });
@@ -522,7 +753,13 @@ async function makeThumbAndStats(file){
     var lAvg=lCnt?lSum/lCnt:0,rAvg=rCnt?rSum/rCnt:0;
     return{
       thumb:cv.toDataURL("image/jpeg",0.65),
-      stats:{avg:Math.round(sum/n),lrDiff:Math.round(Math.abs(lAvg-rAvg)),darkRatio:dark/n,brightRatio:bright/n,edgeScore:Math.round((edge/(n*2))*10)/10}
+      stats:{
+        avg:Math.round(sum/n),
+        lrDiff:Math.round(Math.abs(lAvg-rAvg)),
+        darkRatio:dark/n,
+        brightRatio:bright/n,
+        edgeScore:Math.round((edge/(n*2))*10)/10
+      }
     };
   }catch(e){return{thumb:"",stats:null};}
   finally{releaseCanvas(cv);}
@@ -558,7 +795,8 @@ async function addFailRecord(file,p,rawTxt,fmt,aiErr){
   var reason=diagnoseFailure(p,rawTxt,info.stats,aiErr,!!getCfg().gkey);
   var fails=getFails();
   fails.unshift({
-    id:nextId(),timestamp:new Date().toLocaleString("th-TH"),filename:(file&&file.name)?file.name:"photo.jpg",
+    id:nextId(),timestamp:new Date().toLocaleString("th-TH"),
+    filename:(file&&file.name)?file.name:"photo.jpg",
     mode:fmt||"IMG-OCR",model:p.model||"",sku:p.sku||"",serial:p.serial||"",
     raw_text:String(rawTxt||"").slice(0,1200),reason:reason,thumb:info.thumb
   });
@@ -600,11 +838,18 @@ function editFail(id){
   toast("✏️ กรอกข้อมูลให้ครบแล้วกด 'บันทึกย้ายเข้าประวัติ'","warn");
 }
 function delFail(id){if(editingFailId===id)clearFields();setFails(getFails().filter(function(x){return x.id!==id;}));toast("ลบรายการไม่ผ่านแล้ว","warn");}
-function clearFails(){var f=getFails();if(!f.length)return toast("ไม่มีรายการให้ล้าง","warn");if(confirm("ล้างรายการภาพที่สแกนไม่ผ่านทั้งหมด "+f.length+" ภาพ?")){if(editingFailId)clearFields();setFails([]);toast("ล้างรายการไม่ผ่านแล้ว","warn");}}
+async function clearFails(){
+  var f=getFails();if(!f.length)return toast("ไม่มีรายการให้ล้าง","warn");
+  if(await askConfirm("ล้างรายการภาพที่สแกนไม่ผ่านทั้งหมด "+f.length+" ภาพ?")){
+    if(editingFailId)clearFields();setFails([]);toast("ล้างรายการไม่ผ่านแล้ว","warn");
+  }
+}
 function exportFailCSV(){
   var fails=getFails();if(!fails.length)return toast("ไม่มีรายการภาพสแกนไม่ผ่าน","warn");
   var rows=[["วัน-เวลา","ชื่อไฟล์","โหมด","รุ่นที่อ่านได้","SKU","Serial","วิเคราะห์สาเหตุ","ข้อมูลดิบที่อ่านได้"].join(",")];
-  fails.forEach(function(f){rows.push([csvCell(f.timestamp),csvCell(f.filename),csvCell(f.mode),csvCell(f.model),csvCell(f.sku,true),csvCell(f.serial,true),csvCell(f.reason),csvCell(f.raw_text)].join(","));});
+  fails.forEach(function(f){
+    rows.push([csvCell(f.timestamp),csvCell(f.filename),csvCell(f.mode),csvCell(f.model),csvCell(f.sku,true),csvCell(f.serial,true),csvCell(f.reason),csvCell(f.raw_text)].join(","));
+  });
   downloadBlob(new Blob(["\uFEFF"+rows.join("\n")],{type:"text/csv;charset=utf-8;"}),"hitachi-failed-"+new Date().toISOString().slice(0,10)+".csv");
   toast("📥 ดาวน์โหลดรายงานปัญหา ("+fails.length+" ภาพ)","ok");
 }
@@ -613,12 +858,15 @@ async function doGeminiOCR(file,prefix,basePct,spanPct,isBatch){
   var c=getCfg(),p=prefix?prefix+" ":"";
   if(isBatch&&lastAiTs){
     var waitMs=AI_MIN_GAP-(Date.now()-lastAiTs);
-    if(waitMs>300){var okW=await waitWithCountdown(waitMs,p+"⏳ เว้นจังหวะป้องกันลิมิต AI",basePct+spanPct*0.15,isBatch);if(!okW)throw new Error("หยุดคิว");}
+    if(waitMs>300){
+      var okW=await waitWithCountdown(waitMs,p+"⏳ เว้นจังหวะป้องกันลิมิต AI",basePct+spanPct*0.15,isBatch);
+      if(!okW)throw new Error("หยุดคิว");
+    }
   }
   var cv=await loadImageToCanvas(file,1600),b64="";
   try{b64=cv.toDataURL("image/jpeg",0.86).split(",")[1];}finally{releaseCanvas(cv);}
   var prompt='Read this home appliance nameplate/label (usually Hitachi Thailand). Extract strictly as JSON: {"model":"exact model code e.g. RAC-QH13PCEST, SF-220ZFV, HES-35RDS, HRTN6408SUTH","sku":"8-14 digit SKU number if printed else empty","serial":"exact full Serial No / หมายเลขเครื่อง without spaces (ignore TIS/มอก., 220-240V, 50Hz, wattage, date)"}. Return empty string "" for missing fields.';
-  var url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(c.gmod||DEF_GMOD)+":generateContent?key="+encodeURIComponent(c.gkey);
+  var url="about:invalid#zPythonSafez"+encodeURIComponent(c.gmod||DEF_GMOD)+":generateContent?key="+encodeURIComponent(c.gkey);
   var bodyStr=JSON.stringify({contents:[{parts:[{text:prompt},{inlineData:{mimeType:"image/jpeg",data:b64}}]}],generationConfig:{temperature:0,responseMimeType:"application/json"}});
   for(var att=0;att<3;att++){
     if(isBatch&&batchStop)throw new Error("หยุดคิว");
@@ -632,7 +880,8 @@ async function doGeminiOCR(file,prefix,basePct,spanPct,isBatch){
         var secM=em.match(/retry in\s*([\d.]+)\s*s/i),waitSec=secM?Math.min(65,Math.max(5,Math.ceil(parseFloat(secM[1]))+1)):35;
         if(tid){clearTimeout(tid);tid=null;}
         var cont=await waitWithCountdown(waitSec*1000,p+"⏳ ชนลิมิต AI — รอส่งซ้ำอัตโนมัติ",basePct+spanPct*0.30,isBatch);
-        if(!cont)throw new Error("หยุดคิว");continue;
+        if(!cont)throw new Error("หยุดคิว");
+        continue;
       }
       if(!res.ok){var et="";try{et=(await res.json()).error.message;}catch(e){}throw new Error("HTTP "+res.status+(et?": "+et.slice(0,80):""));}
       var data=await res.json(),rawJson=((data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts&&data.candidates[0].content.parts[0]&&data.candidates[0].content.parts[0].text)||"").trim();
@@ -723,7 +972,13 @@ async function tryBarcodeFromSource(file){
   if(typeof window.BarcodeDetector!=="undefined"){
     try{
       var bd=new window.BarcodeDetector({formats:["qr_code","code_128","ean_13","code_39","data_matrix"]}),bmp=await createImageBitmap(file);
-      try{var codes=await bd.detect(bmp);for(var i=0;i<codes.length;i++){var val=String(codes[i].rawValue||"").trim();if(val&&!isTisi(val))return{txt:val,fmt:"IMG-"+(codes[i].format||"QR").toUpperCase()};}}finally{if(bmp.close)bmp.close();}
+      try{
+        var codes=await bd.detect(bmp);
+        for(var i=0;i<codes.length;i++){
+          var val=String(codes[i].rawValue||"").trim();
+          if(val&&!isTisi(val))return{txt:val,fmt:"IMG-"+(codes[i].format||"QR").toUpperCase()};
+        }
+      }finally{if(bmp.close)bmp.close();}
     }catch(e){}
   }
   if(typeof Html5Qrcode!=="undefined"){
@@ -731,7 +986,11 @@ async function tryBarcodeFromSource(file){
     try{var res=await qrs.scanFile(file,false);if(res&&!isTisi(res))return{txt:res,fmt:"IMG-QR"};}
     catch(e){
       var cv=null;
-      try{cv=await loadImageToCanvas(file,1400);var blob=await new Promise(function(r){cv.toBlob(r,"image/jpeg",0.92);});if(blob){var res2=await qrs.scanFile(new File([blob],"scan.jpg",{type:"image/jpeg"}),false);if(res2&&!isTisi(res2))return{txt:res2,fmt:"IMG-QR"};}}catch(e2){}
+      try{
+        cv=await loadImageToCanvas(file,1400);
+        var blob=await new Promise(function(r){cv.toBlob(r,"image/jpeg",0.92);});
+        if(blob){var res2=await qrs.scanFile(new File([blob],"scan.jpg",{type:"image/jpeg"}),false);if(res2&&!isTisi(res2))return{txt:res2,fmt:"IMG-QR"};}
+      }catch(e2){}
       finally{releaseCanvas(cv);}
     }finally{try{qrs.clear();}catch(e){}}
   }
@@ -768,7 +1027,8 @@ async function scanOneFile(f,prefix,basePct,spanPct,isBatch){
     }
     return qrRes;
   }
-  var txt=await doOCR(f,prefix,basePct,spanPct,isBatch);return{txt:txt,fmt:"IMG-OCR"};
+  var txt=await doOCR(f,prefix,basePct,spanPct,isBatch);
+  return{txt:txt,fmt:"IMG-OCR"};
 }
 
 async function scanImg(ev){
@@ -842,7 +1102,11 @@ function applyParsed(){
 }
 function updFieldStatus(){
   var s=digitsOnly(g("sku").value),m=g("model").value.trim(),st=g("sku-st");
-  if(s.length>=6&&m){var db=findModel(s);if(db===m){st.textContent="✅ ตรงกับฐาน SKU: "+db;st.className="st ok";}else{st.textContent="💡 กดบันทึกเพื่อจำคู่ SKU "+s+" → "+m;st.className="st info";}}
+  if(s.length>=6&&m){
+    var db=findModel(s);
+    if(db===m){st.textContent="✅ ตรงกับฐาน SKU: "+db;st.className="st ok";}
+    else{st.textContent="💡 กดบันทึกเพื่อจำคู่ SKU "+s+" → "+m;st.className="st info";}
+  }
 }
 function onSkuTyped(){
   var s=g("sku").value,m=findModel(s),st=g("sku-st");
@@ -850,7 +1114,13 @@ function onSkuTyped(){
   else if(digitsOnly(s).length>=8){st.textContent="⚠️ SKU นี้ยังไม่มีในฐาน พิมพ์ชื่อรุ่นเพื่อบันทึกเพิ่มได้";st.className="st warn";}
   else{st.textContent="";st.className="st";}
 }
-function clearFields(){lastCode="";editingId=null;editingFailId=null;g("btn-save").textContent="💾 เก็บลงประวัติ";g("edit-banner").classList.remove("show");["raw","model","sku","serial"].forEach(function(id){g(id).value="";});g("sku-st").textContent="";g("sku-st").className="st";g("conf-badges").innerHTML="";renderList();}
+function clearFields(){
+  lastCode="";editingId=null;editingFailId=null;
+  g("btn-save").textContent="💾 เก็บลงประวัติ";g("edit-banner").classList.remove("show");
+  ["raw","model","sku","serial"].forEach(function(id){g(id).value="";});
+  g("sku-st").textContent="";g("sku-st").className="st";g("conf-badges").innerHTML="";
+  renderList();
+}
 
 function getRecs(){return lsGet(K_REC,[]);}
 function setRecs(r){if(lsSet(K_REC,r)){renderList();return true;}toast("พื้นที่จัดเก็บในเครื่องเต็ม","err");return false;}
@@ -858,12 +1128,13 @@ function editRec(id){
   var item=getRecs().find(function(x){return x.id===id;});if(!item)return;
   editingFailId=null;editingId=id;
   g("raw").value=item.raw_text||"";g("model").value=item.model||"";g("sku").value=item.sku||"";g("serial").value=item.serial||"";
-  if(item.wc!=null){g("wc").value=item.wc;updWcClr();}if(item.itemType)g("itype").value=item.itemType;
+  if(item.wc!=null){g("wc").value=item.wc;updWcClr();}
+  if(item.itemType)g("itype").value=item.itemType;
   g("btn-save").textContent="💾 บันทึกการแก้ไข";g("edit-banner-txt").textContent="✏️ กำลังแก้ไขรายการในประวัติ";
   g("edit-banner").classList.add("show");updFieldStatus();renderList();
   g("form-card").scrollIntoView({behavior:"smooth",block:"start"});toast("✏️ แก้ไขข้อมูลแล้วกด 'บันทึกการแก้ไข'","warn");
 }
-function saveRec(isAuto){
+async function saveRec(isAuto){
   var m=g("model").value.trim(),s=g("sku").value.trim(),sn=g("serial").value.trim(),r=g("raw").value.trim();
   if(!m&&!s&&!sn&&!r){if(!isAuto)toast("ยังไม่มีข้อมูลให้บันทึก","warn");return false;}
   if(s&&m)learnSku(s,m);
@@ -877,16 +1148,26 @@ function saveRec(isAuto){
     }
   }
   var snNorm=normKey(sn),dupItem=recs.find(function(i){return(snNorm&&normKey(i.serial)===snNorm)||(!snNorm&&r&&i.raw_text===r);});
-  if(dupItem){if(isAuto){beep(350,180);toast("⚠️ รหัสนี้บันทึกไว้แล้ว","warn");return false;}if(!confirm("พบหมายเลขเครื่อง / ข้อมูลนี้ในประวัติแล้ว ("+(dupItem.model||dupItem.serial||"รายการซ้ำ")+")\nต้องการบันทึกซ้ำหรือไม่?"))return false;}
+  if(dupItem){
+    if(isAuto){beep(350,180);toast("⚠️ รหัสนี้บันทึกไว้แล้ว","warn");return false;}
+    var okDup=await askConfirm("พบหมายเลขเครื่อง / ข้อมูลนี้ในประวัติแล้ว ("+(dupItem.model||dupItem.serial||"รายการซ้ำ")+")\nต้องการบันทึกซ้ำหรือไม่?");
+    if(!okDup)return false;
+  }
   recs.unshift({id:nextId(),timestamp:new Date().toLocaleString("th-TH"),mode:editingFailId?"FIXED":lastFmt,wc:wcVal,itemType:itVal,model:m,sku:s,serial:sn,raw_text:r,synced:false});
   setRecs(recs);
+  var movedFromFail=!!editingFailId;
   if(editingFailId&&!isAuto){setFails(getFails().filter(function(x){return x.id!==editingFailId;}));}
   beep(950,100);
-  toast(isAuto?("✅ บันทึกอัตโนมัติ ("+(m||sn||s)+")"):(editingFailId?"✅ ย้ายเข้าประวัติหลักแล้ว":"💾 บันทึกลงประวัติแล้ว"),"ok");
+  toast(isAuto?("✅ บันทึกอัตโนมัติ ("+(m||sn||s)+")"):(movedFromFail?"✅ ย้ายเข้าประวัติหลักแล้ว":"💾 บันทึกลงประวัติแล้ว"),"ok");
   if(!isAuto)clearFields();return true;
 }
 function delRec(id){if(editingId===id)clearFields();setRecs(getRecs().filter(function(x){return x.id!==id;}));toast("ลบรายการแล้ว","warn");}
-function clearAll(){var recs=getRecs();if(!recs.length)return toast("ไม่มีประวัติให้ล้าง","warn");if(confirm("ต้องการล้างประวัติทั้งหมด "+recs.length+" รายการหรือไม่?")){clearFields();setRecs([]);toast("ล้างประวัติทั้งหมดแล้ว","warn");}}
+async function clearAll(){
+  var recs=getRecs();if(!recs.length)return toast("ไม่มีประวัติให้ล้าง","warn");
+  if(await askConfirm("ต้องการล้างประวัติทั้งหมด "+recs.length+" รายการหรือไม่?")){
+    clearFields();setRecs([]);toast("ล้างประวัติทั้งหมดแล้ว","warn");
+  }
+}
 
 function setFilter(f){activeFilter=f;["all","pending","synced","nomodel"].forEach(function(k){g("flt-"+k).classList.toggle("active",k===f);});renderList();}
 function onSearchInput(){g("q-clr").classList.toggle("show",!!g("q").value);renderList();}
@@ -894,8 +1175,11 @@ function clearSearch(){g("q").value="";g("q-clr").classList.remove("show");rende
 function getFilteredRecs(recs){
   var q=(g("q").value||"").trim().toLowerCase();
   return recs.filter(function(r){
-    if(activeFilter==="pending"&&r.synced)return false;if(activeFilter==="synced"&&!r.synced)return false;if(activeFilter==="nomodel"&&r.model)return false;
-    if(!q)return true;return[r.wc,r.itemType,r.model,r.sku,r.serial,r.timestamp,r.mode].join(" ").toLowerCase().indexOf(q)!==-1;
+    if(activeFilter==="pending"&&r.synced)return false;
+    if(activeFilter==="synced"&&!r.synced)return false;
+    if(activeFilter==="nomodel"&&r.model)return false;
+    if(!q)return true;
+    return [r.wc,r.itemType,r.model,r.sku,r.serial,r.timestamp,r.mode].join(" ").toLowerCase().indexOf(q)!==-1;
   });
 }
 function renderList(){
@@ -907,7 +1191,8 @@ function renderList(){
   if(!list.length){el.innerHTML='<div class="emp">'+(recs.length?"ไม่พบรายการตามตัวกรอง / คำค้นหา":"ยังไม่มีประวัติการสแกน")+'</div>';return;}
   el.innerHTML=list.map(function(i){
     var cls="item"+(editingId===i.id?" editing":(!i.model?" no-model":"")),safeId=Number(i.id);
-    var syncTag=i.synced?'<span class="tag t-ok">☁️ ส่งแล้ว</span>':'<span class="tag t-w">⏳ รอส่ง</span>',missTag=!i.model?'<span class="tag t-miss">รอระบุรุ่น</span>':"";
+    var syncTag=i.synced?'<span class="tag t-ok">☁️ ส่งแล้ว</span>':'<span class="tag t-w">⏳ รอส่ง</span>';
+    var missTag=!i.model?'<span class="tag t-miss">รอระบุรุ่น</span>':"";
     return '<div class="'+cls+'"><div class="ib"><div class="ib-top"><span class="model-name">'+esc(i.model||"ไม่พบชื่อรุ่น")+'</span>'+syncTag+missTag+'</div><div class="ib-meta">'+(i.wc?'<div><strong>WC:</strong> '+esc(i.wc)+' ('+esc(i.itemType||"-")+')</div>':'')+'<div><strong>SKU:</strong> '+esc(i.sku||"-")+' &nbsp;|&nbsp; <strong>S/N:</strong> '+esc(i.serial||"-")+'</div></div><div class="ib-time">'+esc(i.timestamp)+' · '+esc(i.mode)+'</div></div><div class="acts"><button type="button" class="act-btn edt" onclick="editRec('+safeId+')">✏️ แก้</button><button type="button" class="act-btn del" onclick="delRec('+safeId+')">ลบ</button></div></div>';
   }).join("");
 }
